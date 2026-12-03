@@ -73,8 +73,11 @@ class SemiCircleDistribution(Distribution):
         if not isinstance(other, SemiCircleDistribution):
             return False
         
-        return self.radius == other.radius and self.loc == other.loc
-
+        return (
+            self.radius == other.radius and
+            self.loc == other.loc
+        )
+    
     def get_dist_type(self) -> str:
         """ 
         Return the type of the distribution.

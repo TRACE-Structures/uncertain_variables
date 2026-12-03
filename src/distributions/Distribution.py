@@ -156,28 +156,6 @@ class Distribution(ABC):
         Return the scale of the distribution.
         """
         ...
-
-    def get_bounds(self, delta: float = 0.02) -> tuple[np.float64, np.float64]:
-        """ 
-        Return the bounds of the distribution.
-            
-        Parameters
-        ----------
-        delta : float, default is 0.02
-            Small probability to define the bounds.
-        
-        Returns
-        -------
-        bounds : tuple[np.float64, np.float64]
-            Bounds of the distribution as [lower_bound, upper_bound].
-        """
-        if not (isinstance(delta, (int, float, np.integer, np.floating))):
-            raise TypeError("Delta must be a real number.")
-        if not (0 <= delta <= 0.5):
-            raise ValueError("Delta must be between 0 and 0.5.")
-        delta = np.float64(delta)
-        
-        return (self.ppf(delta), self.ppf(1 - delta))
     
     @abstractmethod
     def fix_moments(
@@ -189,6 +167,26 @@ class Distribution(ABC):
         Fix the distribution to have specified mean and variance.
         """
         ...  
+
+    @abstractmethod
+    def get_bounds(self, delta: float = 0) -> tuple[np.float64, np.float64]:
+        """ 
+        Return the bounds of the distribution.
+        """
+        ...
+
+    @abstractmethod
+    def fix_bounds(
+        self,
+        new_min: float | None,
+        new_max: float | None,
+        q0: float | None = 0,
+        q1: float | None = 1,
+    ) -> "Distribution":
+        """ 
+        Fix the distribution to have specified bounds.
+        """
+        ...
 
     def stdnor_to_germ(self, x: ArrayLike) -> NDArray[np.float64]:
         """ 

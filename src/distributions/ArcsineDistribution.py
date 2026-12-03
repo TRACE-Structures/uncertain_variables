@@ -71,7 +71,10 @@ class ArcsineDistribution(Distribution):
         if not isinstance(other, ArcsineDistribution):
             return False
         
-        return (self.scale == other.scale) and (self.loc == other.loc)
+        return (
+            self.scale == other.scale and
+            self.loc == other.loc
+        )
     
     def get_dist_type(self) -> str:
         """ 

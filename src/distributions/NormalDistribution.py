@@ -72,8 +72,11 @@ class NormalDistribution(Distribution):
         if not isinstance(other, NormalDistribution):
             return False
         
-        return self.mu == other.mu and self.sigma == other.sigma
-
+        return (
+            self.mu == other.mu and
+            self.sigma == other.sigma
+        )
+    
     def get_dist_type(self) -> str:
         """ 
         Return the type of the distribution.

@@ -72,7 +72,10 @@ class ExponentialDistribution(Distribution):
         if not isinstance(other, ExponentialDistribution):
             return False
         
-        return self.lambda_ == other.lambda_ and self.loc == other.loc
+        return (
+            self.lambda_ == other.lambda_ and
+            self.loc == other.loc
+        )
     
     def get_dist_type(self) -> str:
         """

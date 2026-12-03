@@ -93,7 +93,12 @@ class BetaDistribution(Distribution):
         if not isinstance(other, BetaDistribution):
             return False
         
-        return self.alpha == other.alpha and self.beta == other.beta and self.scale == other.scale and self.loc == other.loc
+        return (
+            self.alpha == other.alpha and
+            self.beta == other.beta and
+            self.scale == other.scale and
+            self.loc == other.loc
+        )
     
     def get_dist_type(self) -> str:
         """ 

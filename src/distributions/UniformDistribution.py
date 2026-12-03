@@ -80,8 +80,11 @@ class UniformDistribution(Distribution):
         if not isinstance(other, UniformDistribution):
             return False
         
-        return self.a == other.a and self.b == other.b
-
+        return (
+            self.a == other.a and
+            self.b == other.b
+        )
+    
     def get_dist_type(self) -> str:
         """
         Return the type of the distribution.

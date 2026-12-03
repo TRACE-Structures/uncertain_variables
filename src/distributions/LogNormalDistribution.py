@@ -84,7 +84,11 @@ class LogNormalDistribution(Distribution):
         if not isinstance(other, LogNormalDistribution):
             return False
         
-        return self.mu == other.mu and self.sigma == other.sigma and self.loc == other.loc
+        return (
+            self.mu == other.mu and
+            self.sigma == other.sigma and
+            self.loc == other.loc
+        )
     
     def get_dist_type(self) -> str:
         """ 
