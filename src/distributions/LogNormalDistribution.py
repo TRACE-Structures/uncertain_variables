@@ -1,424 +1,457 @@
 import pint
+from typing import Literal, NoReturn
+
 import numpy as np
+from numpy.typing import ArrayLike, NDArray
+from scipy.stats import lognorm
 
 from .Distribution import Distribution
 from .UniformDistribution import UniformDistribution
-from scipy.stats import lognorm
 
 
 class LogNormalDistribution(Distribution):
-    """ Shifted log-normal probability distribution.
+    """ 
+    Log-normal probability distribution.
     
-        Attributes
-        ----------
-        mu : float
-            Mean of the underlying normal distribution (default: 0).
-            
-        sigma : float
-            Positive standard deviation of the underlying normal distribution (default: 1).
-            
-        s : float
-            Shape parameter used by SciPy, equal to ``sigma``.
-
-        scale : float
-            Scale parameter used by SciPy, equal to ``exp(mu)``.
-
-        loc : float
-            Location parameter (default: 0); the distribution is supported on
-            ``[loc, inf)``."""
+    Attributes
+    ----------
+    mu : float, default is 0
+        Mean of the underlying normal distribution.
+    sigma : float, default is 1
+        Standard deviation of the underlying normal distribution.
+    loc : float, default is 0
+        Location parameter, starting point of the support.
+    """
     
-    def __init__(self, mu=0, sigma=1, loc=0):
-        """ Initialize a log-normal distribution from underlying normal parameters.
-        
-            Parameters
-            ----------
-            mu : float, default: 0
-                Mean of the underlying normal distribution.
-                
-            sigma : float, default: 1
-                Positive standard deviation of the underlying normal distribution.
-                
-            loc : float, default: 0
-                Location parameter of the distribution."""
-
-        # assert sigma > 0
-        
-        if not (isinstance(mu, (int, float, np.number))):
-            raise ValueError("Mean mu must be a number.")  
-        if not (isinstance(sigma, (int, float, np.number)) and sigma > 0):
-            raise ValueError("Standard deviation sigma must be a positive number.")
-        if not (isinstance(loc, (int, float, np.number))):
-            raise ValueError("Location loc must be a number.")  
-        if not np.isfinite(loc):
-            raise ValueError("Location loc must be a finite number.")
+    def __init__(
+        self,
+        mu: float = 0,
+        sigma: float = 1,
+        loc: float = 0
+    ) -> None:
+        """ 
+        Initialize a log-normal distribution with parameters with underlying normal distribution mean 'mu', 
+        standard deviation 'sigma', and location 'loc' on the interval '[loc, inf)'.
+        """
+        if not isinstance(mu, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'mu' must be a number.")
+        mu = np.float64(mu)
         if not np.isfinite(mu):
-            raise ValueError("Mean mu must be a finite number.")
-        if not np.isfinite(sigma):
-            raise ValueError("Standard deviation sigma must be a finite number.")
+            raise ValueError("Parameter 'mu' must be a finite number.")
+        
+        if not isinstance(sigma, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'sigma' must be a number.")
+        sigma = np.float64(sigma)
+        if not np.isfinite(sigma) or sigma <= 0:
+            raise ValueError("Parameter 'sigma' must be a finite positive number.")
+
+        if not isinstance(loc, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'loc' must be a number.")
+        loc = np.float64(loc)
+        if not np.isfinite(loc):
+            raise ValueError("Parameter 'loc' must be a finite number.")
         
         self.mu = mu
         self.sigma = sigma
         self.loc = loc
-
-        self.s = sigma
         self.scale = np.exp(mu)
 
-    def __repr__(self):
-        """ Returns the string representation of the LogNormalDistribution object.
+    def __repr__(self) -> str:
+        """ 
+        Returns the string representation of the LogNormalDistribution object.
         
-            Returns
-            -------
-            repr_string : str
-                String representation of the LogNormalDistribution object."""   
-        
-        repr_string = "lnN({:.2f}, {:.2f}), loc={:.2f}".format(self.mu, self.sigma**2, self.loc)
-        return repr_string
+        Returns
+        -------
+        repr_string : str
+            String representation of the LogNormalDistribution object.
+        """   
+        return "LogN({:.2f}, {:.2f}), loc={:.2f}".format(self.mu, self.sigma**2, self.loc)
     
-    def __eq__(self, other):
-        """ Check if two LogNormalDistribution objects are equal.
+    def __eq__(self, other: "LogNormalDistribution") -> bool:
+        """ 
+        Check if two LogNormalDistribution objects are equal.
         
-            Parameters
-            ----------
-            other : LogNormalDistribution
-                Another LogNormalDistribution object to compare with.
-                
-            Returns
-            -------
-            is_equal : bool
-                True if the two LogNormalDistribution objects are equal, False otherwise."""
-        
+        Parameters
+        ----------
+        other : LogNormalDistribution
+            Another LogNormalDistribution object to compare with.
+            
+        Returns
+        -------
+        is_equal : bool
+            True if the two LogNormalDistribution objects are equal, False otherwise.
+        """
         if not isinstance(other, LogNormalDistribution):
             return False
         
-        is_equal = (self.mu == other.mu) and (self.sigma == other.sigma) and (self.loc == other.loc)
-        return is_equal
+        return self.mu == other.mu and self.sigma == other.sigma and self.loc == other.loc
     
-    def get_dist_type(self):
-        """ Return the type of the distribution.
+    def get_dist_type(self) -> str:
+        """ 
+        Return the type of the distribution.
 
-            Returns
-            -------
-            dist_type : str
-                Type of the distribution."""
-
-        dist_type = "lognorm"
-        return dist_type
+        Returns
+        -------
+        dist_type : str
+            Type of the distribution.
+        """
+        return "lognorm"
     
-    def get_dist_params(self):
-        """ Return the parameters of the log-normal distribution.
+    def get_dist_params(self) -> dict[str, np.float64]:
+        """ 
+        Return the parameters of the log-normal distribution.
 
-            Returns
-            -------
-            params : array_like of shape (3,)
-                Distribution parameters [mu, sigma, loc], where mu is 
-                the mean of the underlying normal distribution, 
-                sigma is the standard deviation of the underlying 
-                normal distribution, and loc is the location parameter."""
+        Returns
+        -------
+        params : dict[str, np.float64]
+            Distribution parameters {'mu': mu, 'sigma': sigma, 'loc': loc}, where mu is 
+            the mean of the underlying normal distribution, 
+            'sigma' is the standard deviation of the underlying 
+            normal distribution, and 'loc' is the starting point of the support.
+        """
+        return {
+            "mu": self.mu,
+            "sigma": self.sigma,
+            "loc": self.loc
+        }
+
+    def pdf(self, x: ArrayLike) -> NDArray[np.float64]:
+        """
+        Return the probability density function of the log-normal distribution, evaluated at x.
         
-        params = np.array([self.mu, self.sigma, self.loc])
-        return params
+        Parameters
+        ----------
+        x : ArrayLike
+            Points at which to evaluate the PDF.
+            
+        Returns
+        -------
+        y : NDArray[np.float64]
+            Probability density function values at x.
+        """
+        if np.isscalar(x):
+            x = [x]
+        x = np.asarray(x)
 
-    def pdf(self, x):
-        """ Return the probability density function of the log-normal distribution, evaluated at x.
+        if x.ndim != 1:
+            raise ValueError("Input points 'x' must be one-dimensional.")
+        if x.dtype.kind not in "iuf":
+            raise TypeError("Input points 'x' must be real numbers.")
+        x = x.astype(np.float64, copy=False)
+
+        return lognorm.pdf(x, s=self.sigma, scale=self.scale, loc=self.loc)
+
+    def cdf(self, x: ArrayLike) -> NDArray[np.float64]:
+        """ 
+        Return the cumulative distribution function of the log-normal distribution, evaluated at x.
         
-            Parameters
-            ----------
-            x : array_like
-                Points at which to evaluate the pdf.
-                
-            Returns
-            -------
-            y : array_like
-                Probability density function values at x."""
+        Parameters
+        ----------
+        x : ArrayLike
+            Points at which to evaluate the CDF.
+            
+        Returns
+        -------
+        y : NDArray[np.float64]
+            Cumulative distribution function values at x.
+        """
+        if np.isscalar(x):
+            x = [x]
+        x = np.asarray(x)
 
-        y = lognorm.pdf(x, s=self.sigma, scale=self.scale, loc=self.loc)
-        return y
+        if x.ndim != 1:
+            raise ValueError("Input points 'x' must be one-dimensional.")
+        if x.dtype.kind not in "iuf":
+            raise TypeError("Input points 'x' must be real numbers.")
+        x = x.astype(np.float64, copy=False)
 
-    def cdf(self, x):
-        """ Return the cumulative distribution function of the log-normal distribution, evaluated at x.
+        return lognorm.cdf(x, s=self.sigma, scale=self.scale, loc=self.loc)
+
+    def ppf(self, y: ArrayLike) -> NDArray[np.float64]:
+        """ 
+        Return the percentage point function (inverse of CDF) of the log-normal distribution, evaluated at y.
         
-            Parameters
-            ----------
-            x : array_like
-                Points at which to evaluate the cdf.
-                
-            Returns
-            -------
-            y : array_like
-                Cumulative distribution function values at x."""
+        Parameters
+        ----------
+        y : ArrayLike
+            Points at which to evaluate the PPF.
+            
+        Returns
+        -------
+        x : NDArray[np.float64]
+            Percentage point function values evaluated at y.
+        """
+        if np.isscalar(y):
+            y = [y]
+        y = np.asarray(y)
 
-        y = lognorm.cdf(x, s=self.sigma, scale=self.scale, loc=self.loc)
-        return y
+        if y.ndim != 1:
+            raise ValueError("Input points 'y' must be one-dimensional.")
+        if y.dtype.kind not in "iuf":
+            raise TypeError("Input points 'y' must be real numbers.")
+        y = y.astype(np.float64, copy=False)
 
-    def ppf(self, y):
-        """ Return the percentage point function (inverse of cdf) of the log-normal distribution, evaluated at y.
-        
-            Parameters
-            ----------
-            y : array_like
-                Points at which to evaluate the PPF.
-                
-            Returns
-            -------
-            x : array_like
-                PPF values evaluated at y."""
-        
-        # y = np.array(y)
-        # x = np.full(y.shape, np.nan)
-        # ind = (y >= 0) & (y <= 1)
-        # mu = self.mu
-        # sigma = self.sigma
-        # x[ind] = np.exp(mu + sigma * np.sqrt(2) * sc.erfinv(2 * y[ind] - 1))
-        # return x
+        return lognorm.ppf(y, s=self.sigma, scale=self.scale, loc=self.loc)
 
-        x = lognorm.ppf(y, s=self.sigma, scale=self.scale, loc=self.loc)
-        return x
+    def mean(self) -> np.float64:
+        """ 
+        Return the mean of the log-normal distribution.
+        
+        Returns
+        -------
+        mean : np.float64
+            Mean of the log-normal distribution.
+        """
+        return lognorm.mean(s=self.sigma, scale=self.scale, loc=self.loc)
 
-    def mean(self):
-        """ Return the mean of the log-normal distribution.
+    def var(self) -> np.float64:
+        """ 
+        Return the variance of the log-normal distribution.
         
-            Returns
-            -------
-            mean : float
-                Mean of the log-normal distribution."""
-        
-        mean = lognorm.mean(s=self.sigma, scale=self.scale, loc=self.loc)
-        return mean
+        Returns
+        -------
+        var : np.float64
+            Variance of the log-normal distribution.
+        """
+        return lognorm.var(s=self.sigma, scale=self.scale, loc=self.loc)
 
-    def var(self):
-        """ Return the variance of the log-normal distribution.
+    def skew(self) -> np.float64:
+        """ 
+        Return the skewness of the log-normal distribution.
         
-            Returns
-            -------
-            var : float
-                Variance of the log-normal distribution."""
-        
-        var = lognorm.var(s=self.sigma, scale=self.scale, loc=self.loc)
-        return var
+        Returns
+        -------
+        skew : np.float64
+            Skewness of the log-normal distribution.
+        """
+        return lognorm.stats(s=self.sigma, scale=self.scale, loc=self.loc, moments='s')
 
-    def skew(self):
-        """ Return the skewness of the log-normal distribution.
+    def kurt(self) -> np.float64:
+        """ 
+        Return the kurtosis of the log-normal distribution.
         
-            Returns
-            -------
-            skew : float
-                Skewness of the log-normal distribution."""
-        
-        skew = lognorm.stats(s=self.sigma, scale=self.scale, loc=self.loc, moments='s')
-        return skew
+        Returns
+        -------
+        kurt : np.float64
+            Kurtosis of the log-normal distribution.
+        """
+        return lognorm.stats(s=self.sigma, scale=self.scale, loc=self.loc, moments='k')
 
-    def kurt(self):
-        """ Return the kurtosis of the log-normal distribution.
-        
-            Returns
-            -------
-            kurt : float
-                Kurtosis of the log-normal distribution."""
-        
-        kurt = lognorm.stats(s=self.sigma, scale=self.scale, loc=self.loc, moments='k')
-        return kurt
+    def sample(
+        self,
+        n: int,
+        method: Literal["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"] = "MC", 
+        seed: int | None = None,
+    ) -> np.NDArray[np.float64]:
+        """
+        Return n samples from the log-normal distribution.
 
-    def sample(self, n, method="MC", seed=None):
-        """ Return n samples from the log-normal distribution.
-        
-            Parameters
-            ----------
-            n : int
-                Number of samples to generate.
+        Parameters
+        ----------
+        n : int
+            Number of samples to generate.
+        method : Literal["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"], default is "MC"
+            Sampling methods are "MC" (Monte Carlo), "QMC_Halton" (Halton sequence),
+            "QMC_LHS" (Latin hypercube sampling), and "QMC_Sobol" (Sobol sequence).
+        seed : int or None, default is None
+            Seed for the random number generator.
 
-            method : str, default: "MC"
-                Sampling method to use. Options are "MC" (Monte Carlo), "QMC_Halton" (Quasi-Monte Carlo using Halton sequence),
-                "QMC_LHS" (Quasi-Monte Carlo using Latin Hypercube Sampling), and "QMC_Sobol" (Quasi-Monte Carlo using Sobol sequence).
+        Returns
+        -------
+        samples : NDArray[np.float64]
+            Generated samples from the log-normal distribution.
+        """
+        if not isinstance(n, (int, np.integer)):
+            raise TypeError("Parameter 'n' (number of samples) must be an integer.")
+        if n <= 0 or not np.isfinite(n):
+            raise ValueError("Parameter 'n' (number of samples) must be a positive finite integer.")
 
-            seed : int or None, default: None
-                Seed for the random number generator.
+        if method not in ["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"]:
+            raise ValueError("Invalid sampling method. Method must be one of 'MC', 'QMC_Halton', 'QMC_LHS', 'QMC_Sobol'.")
 
-            Returns
-            -------
-            samples : array_like
-                Generated samples from the log-normal distribution."""
-        
-        # from .UniformDistribution import UniformDistribution
-        # if method == "MC":
-        #     xi = np.random.randn(n)
-        # else:
-        #     xi = UniformDistribution().sample(n, method, **params)
-        # samples = np.exp((xi * self.sigma) + self.mu)
-        # return samples
-
-        if not isinstance(n, (int, np.integer)) or n <= 0:
-            raise ValueError("Number of samples must be a positive integer.")
         if seed is not None and not isinstance(seed, (int, np.integer)):
-            raise ValueError("seed must be an integer or None.")
-        if not np.isfinite(n):
-            raise ValueError("Number of samples must be a finite value.")
+            raise TypeError("Parameter 'seed' must be an integer or None.")
 
         y = UniformDistribution(0, 1).sample(n, method, seed=seed)
-        samples = self.ppf(y)
-        return samples
+        return self.ppf(y)
 
-    def transform(self, shift=0, scale=1):
-        """ Return a translated and scaled log-normal distribution.
+    def transform(
+        self,
+        shift: float = 0,
+        scale: float = 1,
+    ) -> "LogNormalDistribution":
+        """ 
+        Return a translated and scaled log-normal distribution.
 
-            The transformation is defined as
+        The transformation is defined as
 
-            Y = scale * X + shift,
+        Y = scale * X + shift,
 
-            where X is the original random variable.
+        where X is the original random variable.
+    
+        Parameters
+        ----------
+        shift : float, default is 0
+            Shift to apply to the distribution.
+        scale : float, default is 1
+            Positive scale factor to apply to the distribution.
         
-            Parameters
-            ----------
-            shift : float, default: 0
-                Shift to apply to the distribution.
-
-            scale : float, default: 1
-                Positive scale factor to apply to the distribution.
-            
-            Returns
-            -------
-            new_dist : LogNormalDistribution
-                Translated and scaled log-normal distribution."""
-
-        if not (isinstance(shift, (int, float, np.number))):
-            raise ValueError("Shift must be a numeric value.")
-        if not (isinstance(scale, (int, float, np.number)) and scale > 0):
-            raise ValueError("Scale must be a positive numeric value.")
+        Returns
+        -------
+        new_dist : LogNormalDistribution
+            Translated and scaled log-normal distribution.
+        """
+        if not isinstance(shift, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'shift' must be a numeric value.")
+        shift = np.float64(shift)
         if not np.isfinite(shift):
-            raise ValueError("Shift must be a finite value.")
-        if not np.isfinite(scale):
-            raise ValueError("Scale must be a finite value.")
+            raise ValueError("Parameter 'shift' must be a finite value.")
+
+        if not isinstance(scale, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'scale' must be a numeric value.")
+        scale = np.float64(scale)
+        if not np.isfinite(scale) or scale <= 0:
+            raise ValueError("Parameter 'scale' must be a finite positive value.")
 
         new_mu = self.mu + np.log(scale)
         new_sigma = self.sigma
         new_loc = self.loc * scale + shift
         return LogNormalDistribution(new_mu, new_sigma, new_loc)
 
-    def get_shift(self):
-        """ Return the shift (location) parameter of the log-normal distribution.
+    def get_shift(self) -> np.float64:
+        """ 
+        Return the shift of the log-normal distribution, i.e., the location parameter.
 
-            Returns
-            -------
-            shift : float
-                Shift (location) parameter of the log-normal distribution."""
+        Returns
+        -------
+        shift : np.float64
+            Location parameter, starting point of the support.
+        """
+        return self.loc
 
-        shift = self.loc
-        return shift
+    def get_scale(self) -> np.float64:
+        """ 
+        Return the scale, i.e., the standard deviation of the underlying normal distribution.
 
-    def get_scale(self):
-        """ Return the scale (standard deviation) parameter of the log-normal distribution.
+        Returns
+        -------
+        scale : np.float64
+            Standard deviation of the underlying normal distribution.
+        """
+        return self.sigma
 
-            Returns
-            -------
-            scale : float
-                Scale (standard deviation) parameter of the log-normal distribution."""
+    def fix_moments(
+        self,
+        mean: float = 1,
+        var: float = (np.exp(1) * (np.exp(1) - 1)),
+        loc: float = 0,
+    ) -> "LogNormalDistribution":
+        """ 
+        Fix the log-normal distribution to have specified mean, variance, and location.
 
-        scale = self.sigma
-        return scale
+        Parameters
+        ----------
+        mean : float, default is 1
+            Desired mean of the distribution.
+        var : float, default is exp(1) * (exp(1) - 1)
+            Desired positive variance of the distribution.
+        loc : float, default is 0
+            Location parameter, starting point of the support.
 
-    def fix_moments(self, mean=1, var=(np.exp(1) * (np.exp(1) - 1)), loc=0):
-        """ Fix the log-normal distribution to have specified mean, variance, and location.
+        Returns
+        -------
+        new_dist : LogNormalDistribution
+            Log-normal distribution with the specified mean, variance, and location.
+        """
+        if not isinstance(mean, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'mean' must be a numeric value.")
+        mean = np.float64(mean)
+        if not np.isfinite(mean):
+            raise ValueError("Parameter 'mean' must be a finite numeric value.")
 
-            Parameters
-            ----------
-            mean : float, default: 1
-                Desired mean of the distribution.
+        if not isinstance(var, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'var' must be a numeric value.")
+        var = np.float64(var)
+        if not np.isfinite(var) or var <= 0:
+            raise ValueError("Parameter 'var' must be a positive finite numeric value.")
 
-            var : float, default: exp(1) * (exp(1) - 1)
-                Desired positive variance of the distribution.
-                
-            loc : float, default: 0
-                Location parameter of the distribution.
-
-            Returns
-            -------
-            new_dist : LogNormalDistribution
-                Log-normal distribution with the specified mean, variance, and location."""
-            
-        if not isinstance(mean, (int, float, np.number)):
-            raise ValueError("Mean must be a numeric value.")
-        if not isinstance(var, (int, float, np.number)) or var <= 0:
-            raise ValueError("Variance must be a positive numeric value.")
-        if not isinstance(loc, (int, float, np.number)):
-            raise ValueError("Location must be a numeric value.")
+        if not isinstance(loc, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'loc' must be a numeric value.")
+        loc = np.float64(loc)
+        if not np.isfinite(loc):
+            raise ValueError("Parameter 'loc' must be a finite numeric value.")
 
         if mean <= loc:
-            raise ValueError("Mean must be greater than loc.")
-
-        if not np.isfinite(mean):
-            raise ValueError("Mean must be a finite value.")
-        if not np.isfinite(var):
-            raise ValueError("Variance must be a finite value.")
-        if not np.isfinite(loc):
-            raise ValueError("Location must be a finite value.")
+            raise ValueError("Parameter 'mean' must be greater than 'loc'.")
 
         m = mean - loc
-
-        if m <= 0:
-            raise ValueError("Mean must be greater than loc.")
-
         new_sigma = np.sqrt(np.log1p(var / m**2))
         new_mu = np.log(m) - new_sigma**2 / 2
 
         return LogNormalDistribution(new_mu, new_sigma, loc)
     
-    def gpc_dist(self):
-        """Return the GPC germ distribution for the log-normal distribution.
+    def gpc_dist(self) -> NoReturn:
+        """
+        Raises
+        ------
+        ValueError
+            The log-normal distribution has no associated polynomial system
+            and therefore cannot be used as a GPC germ distribution.
+        """
+        raise ValueError(
+            f"No polynomial system exists for the log-normal distribution ({self})."
+        )
+
+    def gpc_polysys(self, orthonormal: bool =True) -> NoReturn:
+        """
+        Raises
+        ------
+        ValueError
+            The log-normal distribution has no associated polynomial system
+            and therefore cannot be used as a GPC germ distribution.
+        """
+        raise ValueError(
+            f"No polynomial system exists for the log-normal distribution ({self})."
+        )
+        
+    def convert_to(
+        self,
+        from_unit: str,
+        to_unit: str
+    ) -> None:
+        """ 
+        Convert the distribution parameters from one unit to another in place.
+
+        Parameters
+        ----------
+        from_unit : str
+            Current unit of the distribution parameters. (e.g., 'm', 'cm', 'inch')
+        to_unit : str
+            Target unit of the distribution parameters.
 
         Raises
         ------
-        Exception
-            No orthogonal polynomial system exists for the log-normal
-            distribution, so it cannot be used as a GPC germ distribution."""
-
-        raise Exception(f"No polynomial system for this distribution ({self})")
-
-    def gpc_polysys(self, orthonormal=True):
-        """ Return the GPC polynomial system for the log-normal distribution.
-        
-            Raises
-            ------
-            Exception
-                No orthogonal polynomial system exists for the log-normal
-                distribution, so it cannot be used as a GPC base distribution."""
-        raise Exception(f"No polynomial system for this distribution ({self})")
-
-    def convert_to(self, from_unit, to_unit):
-        """ Convert the distribution parameters to a different unit.
-
-            Parameters
-            ----------
-            from_unit : str
-                Source unit.
-            to_unit : str
-                Target unit.
-
-            Returns
-            -------
-            report : str
-                Description of the conversion.
-
-            Raises
-            ------
-            pint.DimensionalityError
-                If the source and target units are incompatible."""
-
+        pint.DimensionalityError
+            If the source and target units are incompatible.
+        """
         ureg = pint.UnitRegistry()
-        self.mu = ureg.Quantity(self.mu, from_unit).to(to_unit).magnitude
-        self.sigma = ureg.Quantity(self.sigma, from_unit).to(to_unit).magnitude
-        self.loc = ureg.Quantity(self.loc, from_unit).to(to_unit).magnitude
+
+        factor = ureg.Quantity(1, from_unit).to(to_unit).magnitude
+
+        self.mu += np.log(factor)
+        self.loc *= factor
 
         self.s = self.sigma
         self.scale = np.exp(self.mu)
-        
-        report = f"Converted from {from_unit} to {to_unit}."
-        return report
 
-    def copy(self):
-        """ Create a deep copy of the LogNormalDistribution.
+    def copy(self) -> "LogNormalDistribution":
+        """ 
+        Create a deep copy of the LogNormalDistribution.
 
-            Returns
-            -------
-            LogNormalDistribution
-                A new LogNormalDistribution instance with the same attributes as the current LogNormalDistribution."""
-
+        Returns
+        -------
+        copy_dist : LogNormalDistribution
+            A new LogNormalDistribution instance with the same attributes as the current LogNormalDistribution.
+        """
         return LogNormalDistribution(mu=self.mu, sigma=self.sigma, loc=self.loc)
+    

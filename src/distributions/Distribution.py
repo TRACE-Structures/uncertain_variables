@@ -29,21 +29,21 @@ class Distribution(ABC):
     @abstractmethod
     def pdf(self, x: ArrayLike) -> NDArray[np.float64]:
         """ 
-        Abstract method to return the Probability Density Function of the distribution, evaluated at x.
+        Abstract method to return the probability density function of the distribution, evaluated at x.
         """
         ...
 
     @abstractmethod
     def cdf(self, x: ArrayLike) -> NDArray[np.float64]:
         """ 
-        Abstract method to return the Cumulative Distribution Function of the distribution, evaluated at x.
+        Abstract method to return the cumulative distribution function of the distribution, evaluated at x.
         """
         ...
 
     @abstractmethod
     def ppf(self, y: ArrayLike) -> NDArray[np.float64]:
         """ 
-        Abstract method to return the Percentage Point Function (inverse of CDF) of the distribution, evaluated at y.
+        Abstract method to return the percentage point function (inverse of CDF) of the distribution, evaluated at y.
         """
         ...
 
@@ -98,12 +98,12 @@ class Distribution(ABC):
         Parameters
         ----------
         x : ArrayLike
-            Points at which to evaluate the log of the Probability Density Function.
+            Points at which to evaluate the log of the probability density function.
             
         Returns
         -------
         y : NDArray[np.float64]
-            Log of the Probability Density Function values at x.
+            Log of the probability density function values at x.
         """
         if np.isscalar(x):
             x = [x]

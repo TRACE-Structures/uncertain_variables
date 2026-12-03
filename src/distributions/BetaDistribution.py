@@ -93,7 +93,7 @@ class BetaDistribution(Distribution):
         if not isinstance(other, BetaDistribution):
             return False
         
-        return(self.alpha == other.alpha) and (self.beta == other.beta) and (self.scale == other.scale) and (self.loc == other.loc)
+        return self.alpha == other.alpha and self.beta == other.beta and self.scale == other.scale and self.loc == other.loc
     
     def get_dist_type(self) -> str:
         """ 
@@ -112,10 +112,10 @@ class BetaDistribution(Distribution):
 
         Returns
         -------
-        params : dict
-            Distribution parameters {"a": a, "b": b, "scale": scale, "loc": loc}, where a and b are 
-            the shape parameters of the beta distribution, loc is the start of the interval, 
-            and scale is the length of the interval.
+        params : dict[str, np.float64]
+            Distribution parameters {'alpha': alpha, 'beta': beta, 'scale': scale, 'loc': loc}, where 'alpha' and 'beta' are 
+            the shape parameters of the beta distribution, 'loc' is the start of the interval, 
+            and 'scale' is the length of the interval.
         """
         return {
             "alpha": self.alpha,
@@ -131,7 +131,7 @@ class BetaDistribution(Distribution):
         Parameters
         ----------
         x : ArrayLike
-            Points at which to evaluate the pdf.
+            Points at which to evaluate the PDF.
                 
         Returns
         -------
@@ -157,12 +157,12 @@ class BetaDistribution(Distribution):
         Parameters
         ----------
         x : ArrayLike
-            Points at which to evaluate the cdf.
+            Points at which to evaluate the CDF.
             
         Returns
         -------
         y : NDArray[np.float64]
-            Cumulative distribution function values at x.
+            CDF values at x.
         """
         if np.isscalar(x):
             x = [x]
@@ -178,7 +178,7 @@ class BetaDistribution(Distribution):
 
     def ppf(self, y: ArrayLike) -> NDArray[np.float64]:
         """ 
-        Return the percentage point function (inverse of cdf) of the beta distribution, evaluated at y.
+        Return the percentage point function (inverse of CDF) of the beta distribution, evaluated at y.
         
         Parameters
         ----------
@@ -188,7 +188,7 @@ class BetaDistribution(Distribution):
         Returns
         -------
         x : NDArray[np.float64]
-            PPF values evaluated at y.
+            Percentage point function values evaluated at y.
             """
         if np.isscalar(y):
             y = [y]
@@ -250,10 +250,11 @@ class BetaDistribution(Distribution):
         self,
         n: int,
         method: Literal["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"] = "MC", 
-        seed: int | None = None
+        seed: int | None = None,
     ) -> np.NDArray[np.float64]:
         """
         Return n samples from the beta distribution.
+        
         Parameters
         ----------
         n : int
@@ -286,7 +287,7 @@ class BetaDistribution(Distribution):
     def transform(
         self,
         shift: float = 0,
-        scale: float = 1
+        scale: float = 1,
     ) -> "BetaDistribution":
         """ 
         Return a translated and scaled beta distribution.
@@ -318,36 +319,33 @@ class BetaDistribution(Distribution):
         if not isinstance(scale, (int, float, np.integer, np.floating)):
             raise TypeError("Parameter 'scale' must be a numeric value.")
         scale = np.float64(scale)
-        if not np.isfinite(scale):
-            raise ValueError("Parameter 'scale' must be a finite value.")
-        if scale <= 0:
-            raise ValueError("Parameter 'scale' must be a positive value.")
-
+        if not np.isfinite(scale) or scale <= 0:
+            raise ValueError("Parameter 'scale' must be a finite positive value.")
+    
         new_loc = self.loc * scale + shift
         new_scale = self.scale * scale
 
-        new_dist = BetaDistribution(alpha=self.alpha, beta=self.beta, loc=new_loc, scale=new_scale)
-        return new_dist
+        return BetaDistribution(alpha=self.alpha, beta=self.beta, loc=new_loc, scale=new_scale)
 
     def get_shift(self) -> np.float64:
         """ 
-        Return the shift of the beta distribution, i.e., the location parameter.
+        Return the starting point of the interval.
 
         Returns
         -------
         shift : np.float64
-            Shift parameter of the beta distribution.
+            Starting point of the interval.
         """
         return self.loc
 
     def get_scale(self) -> np.float64:
         """ 
-        Return the scale of the beta distribution, i.e., the length of the interval.
+        Return the length of the interval.
 
         Returns
         -------
         scale : np.float64
-            Scale parameter of the beta distribution.
+            Length of the interval.
         """
         return self.scale
 
@@ -356,7 +354,7 @@ class BetaDistribution(Distribution):
         mean: float,
         var: float,
         scale: float = 1,
-        loc: float = 0
+        loc: float = 0,
     ) -> "BetaDistribution":
         """
         Fix the beta distribution to have the specified mean, variance, location, and scale.
@@ -378,7 +376,7 @@ class BetaDistribution(Distribution):
             Beta distribution with the specified mean, variance, location, and scale.
         """
         if not isinstance(mean, (int, float, np.integer, np.floating)):
-            raise ValueError("Parameter 'mean' must be a numeric value.")
+            raise TypeError("Parameter 'mean' must be a numeric value.")
         mean = np.float64(mean)
         if not np.isfinite(mean):
             raise ValueError("Parameter 'mean' must be a finite value.")
@@ -386,10 +384,8 @@ class BetaDistribution(Distribution):
         if not isinstance(var, (int, float, np.integer, np.floating)):
             raise TypeError("Parameter 'var' must be a numeric value.")
         var = np.float64(var)
-        if not np.isfinite(var):
-            raise ValueError("Parameter 'var' must be a finite value.")
-        if var <= 0:
-            raise ValueError("Parameter 'var' must be a positive value.")
+        if not np.isfinite(var) or var <= 0:
+            raise ValueError("Parameter 'var' must be a finite positive value.")
 
         if not isinstance(scale, (int, float, np.integer, np.floating)):
             raise TypeError("Parameter 'scale' must be a numeric value.")
@@ -417,27 +413,16 @@ class BetaDistribution(Distribution):
 
         return BetaDistribution(alpha=alpha, beta=beta, scale=scale, loc=loc)
 
-    def gpc_dist(
-        self,
-        alpha: float,
-        beta: float
-    ) -> "BetaDistribution":
+    def gpc_dist(self) -> "BetaDistribution":
         """ 
         Return the GPC germ distribution for the beta distribution.
-
-        Parameters
-        ----------
-        alpha : float
-            First positive shape parameter of the germ beta distribution.
-        beta : float
-            Second positive shape parameter of the germ beta distribution.
 
         Returns
         -------
         germ_dist : BetaDistribution
             Beta germ distribution with shape parameters 'alpha' and 'beta' on the standard interval '[-1, 1]'.
         """
-        return BetaDistribution(alpha=alpha, beta=beta, scale=2, loc=-1)
+        return BetaDistribution(alpha=self.alpha, beta=self.beta, scale=2, loc=-1)
 
     def gpc_polysys(self, orthonormal: bool = True) -> "JacobiPolynomials":
         """ 
@@ -498,7 +483,7 @@ class BetaDistribution(Distribution):
 
         Returns
         -------
-        BetaDistribution
+        copy_dist : BetaDistribution
             A new BetaDistribution instance with the same attributes as the current BetaDistribution.
         """
         return BetaDistribution(alpha=self.alpha, beta=self.beta, scale=self.scale, loc=self.loc)

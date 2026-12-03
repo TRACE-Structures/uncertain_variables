@@ -1,385 +1,438 @@
 import pint
+from typing import Literal
+
 import numpy as np
+from numpy.typing import ArrayLike, NDArray
+from scipy.stats import semicircular
 
 from .Distribution import Distribution
 from .UniformDistribution import UniformDistribution
 
-from scipy.stats import semicircular
 
 class SemiCircleDistribution(Distribution):
-    """ Wigner semicircle probability distribution.
+    """ 
+    Wigner semicircle probability distribution.
 
-        Attributes
-        ----------
-        radius : float
-            Radius of the semicircle.
-            
-        scale : float
-            Scale of the semicircle distribution, equivalent to the radius of the semicircle.
-            
-        loc : float
-            Center of the semicircle (default: 0)."""
+    Attributes
+    ----------
+    radius : float, default is 1
+        Radius of the semicircle.
+    loc : float, default is 0
+        Center of the semicircle.
+    """
 
-    def __init__(self, radius, loc=0):
-        """ Initialize a Wigner semicircle distribution.
+    def __init__(
+        self,
+        radius: float = 1,
+        loc: float = 0,
+    ) -> None:
+        """
+        Initialize a Wigner semicircle distribution with 'radius' and 'loc' parameters
+        on the interval '[loc - radius, loc + radius]'.
+        """
+        if not (isinstance(radius, (int, float, np.integer, np.floating))):
+            raise TypeError("Parameter 'radius' must be a numeric value.")
+        radius = np.float64(radius)
+        if not np.isfinite(radius) or radius <= 0:
+            raise ValueError("Parameter 'radius' must be a positive finite number.")
 
-            Parameters
-            ----------
-            radius : float
-                Positive radius of the semicircle.
-            
-            loc : float, default: 0
-                Center of the semicircle."""
-        
-        if not isinstance(radius, (int, float)) or radius <= 0:
-            raise ValueError("Radius must be a positive number.")
-        if not isinstance(loc, (int, float)):
-            raise ValueError("Location must be a numeric value.")
+        if not (isinstance(loc, (int, float, np.integer, np.floating))):
+            raise TypeError("Parameter 'loc' must be a numeric value.")
+        loc = np.float64(loc)
+        if not np.isfinite(loc):
+            raise ValueError("Parameter 'loc' must be a finite number.")
 
         self.radius = radius
         self.loc = loc
         
-        self.scale = radius
+    def __repr__(self) -> str:
+        """ 
+        Returns the string representation of the SemiCircleDistribution object.
 
-    def __repr__(self):
-        """ Returns the string representation of the SemiCircleDistribution object.
-
-            Returns
-            -------
-            repr_string : str
-                String representation of the SemiCircleDistribution object."""
-        
-        repr_string = "W({:.2f}), loc({:.2f})".format(self.radius, self.loc)
-        return repr_string
+        Returns
+        -------
+        repr_string : str
+            String representation of the SemiCircleDistribution object.
+        """
+        return "W({:.2f}), loc({:.2f})".format(self.radius, self.loc)
     
-    def __eq__(self, other):
-        """ Check if two SemiCircleDistribution distributions are equal.
+    def __eq__(self, other) -> bool:
+        """
+        Check if two SemiCircleDistribution distributions are equal.
 
-            Parameters
-            ----------
-            other : SemiCircleDistribution
-                Another SemiCircleDistribution distribution to compare with.
+        Parameters
+        ----------
+        other : SemiCircleDistribution
+            Another SemiCircleDistribution distribution to compare with.
 
-            Returns
-            -------
-            is_equal : bool
-                True if the two distributions are equal, False otherwise."""
-        
+        Returns
+        -------
+        is_equal : bool
+            True if the two SemiCircleDistribution objects are equal, False otherwise.
+        """
         if not isinstance(other, SemiCircleDistribution):
             return False
         
-        is_equal = (self.radius == other.radius) and (self.loc == other.loc)
-        return is_equal
+        return self.radius == other.radius and self.loc == other.loc
 
-    def get_dist_type(self):
-        """ Return the type of the distribution.
+    def get_dist_type(self) -> str:
+        """ 
+        Return the type of the distribution.
 
-            Returns
-            -------
-            dist_type : str
-                Type of the distribution."""
-        
-        dist_type = "semicircle"
-        return dist_type
+        Returns
+        -------
+        dist_type : str
+            Type of the distribution.
+        """
+        return "semicircle"
     
-    def get_dist_params(self):
-        """ Return the parameters of the Wigner semicircle distribution.
+    def get_dist_params(self) -> dict[str, np.float64]:
+        """ 
+        Return the parameters of the Wigner semicircle distribution.
 
-            Returns
-            -------
-            params : array_like of shape (2,)
-                Distribution parameters [radius, loc], where radius is 
-                the radius of the semicircle distribution and loc is the location parameter."""
-        
-        params = np.array([self.radius, self.loc])
-        return params
+        Returns
+        -------
+        params : dict[str, np.float64]
+            Distribution parameters {'radius': radius, 'loc': loc}, where 'radius' is 
+            the radius of the semicircle distribution and 'loc' is the location parameter.
+        """
+        return {
+            "radius": self.radius,
+            "loc": self.loc
+        }
     
-    def pdf(self, x):
-        """ Return the probability density function of the Wigner semicircle distribution, evaluated at x.
+    def pdf(self, x: ArrayLike) -> NDArray[np.float64]:
+        """ 
+        Return the probability density function of the Wigner semicircle distribution, evaluated at x.
 
-            Parameters
-            ----------
-            x : array_like
-                Points at which to evaluate the pdf.
+        Parameters
+        ----------
+        x : ArrayLike
+            Points at which to evaluate the PDF.
 
-            Returns
-            -------
-            y : array_like
-                Probability density function values at x. """
+        Returns
+        -------
+        y : NDArray[np.float64]
+            Probability density function values at x.
+        """
+        if np.isscalar(x):
+            x = [x]
+        x = np.asarray(x)
+
+        if x.ndim != 1:
+            raise ValueError("Input points 'x' must be one-dimensional.")
+        if x.dtype.kind not in "iuf":
+            raise TypeError("Input points 'x' must be real numbers.")
+        x = x.astype(np.float64, copy=False)
         
-        # x = np.asarray(x)
-        # y = np.zeros(x.shape)
-        # ind = (x >= -self.radius) & (x <= self.radius)
-        # y[ind] = (2 / (np.pi * self.radius**2)) * np.sqrt(self.radius**2 - x[ind] ** 2)
-        # y = unwrap_if_scalar(y)
-        # return y
+        return semicircular.pdf(x, scale=self.radius, loc=self.loc)
 
-        y = semicircular.pdf(x, scale=self.scale, loc=self.loc)
-        return y
+    def cdf(self, x: ArrayLike) -> NDArray[np.float64]:
+        """ 
+        Return the cumulative distribution function of the Wigner semicircle distribution, evaluated at x.
 
-    def cdf(self, x):
-        """ Return the cumulative distribution function of the Wigner semicircle distribution, evaluated at x.
+        Parameters
+        ----------
+        x : ArrayLike
+            Points at which to evaluate the CDF.
 
-            Parameters
-            ----------
-            x : array_like
-                Points at which to evaluate the cdf.
+        Returns
+        -------
+        y : NDArray[np.float64]
+            Cumulative distribution function values at x.
+        """
+        if np.isscalar(x):
+            x = [x]
+        x = np.asarray(x)
 
-            Returns
-            -------
-            y : array_like
-                Cumulative distribution function values at x."""
-        
-        # x = np.asarray(x)
-        # y = np.zeros(x.shape)
-        # ind1 = x < -self.radius
-        # ind2 = (x >= -self.radius) & (x <= self.radius)
-        # ind3 = x > self.radius
-        # y[ind1] = 0
-        # y[ind2] = 1 / 2 + (x[ind2] * np.sqrt(self.radius**2 - x[ind2]**2)) / (np.pi * self.radius**2) + (
-        #     np.arcsin(x[ind2] / self.radius)
-        # ) / np.pi
-        # y[ind3] = 1
-        # y = unwrap_if_scalar(y)
-        # return y
+        if x.ndim != 1:
+            raise ValueError("Input points 'x' must be one-dimensional.")
+        if x.dtype.kind not in "iuf":
+            raise TypeError("Input points 'x' must be real numbers.")
+        x = x.astype(np.float64, copy=False)
 
-        y = semicircular.cdf(x, scale=self.scale, loc=self.loc)
-        return y
+        return semicircular.cdf(x, scale=self.radius, loc=self.loc)
 
-    def ppf(self, y):
-        """ Return the percentage point function (inverse of cdf) of the Wigner semicircle distribution, evaluated at y.
+    def ppf(self, y: ArrayLike) -> NDArray[np.float64]:
+        """ 
+        Return the percentage point function (inverse of CDF) of the Wigner semicircle distribution, evaluated at y.
 
-            Parameters
-            ----------
-            y : array_like
-                Points at which to evaluate the PPF.
+        Parameters
+        ----------
+        y : ArrayLike
+            Points at which to evaluate the PPF.
 
-            Returns
-            -------
-            x : array_like
-                PPF values evaluated at y. """
-        
-        # y = np.asarray(y)
-        # x = np.full(y.shape, np.nan)
-        # ind = (y >= 0) & (y <= 1)
-        # x[ind] = self.radius * np.sin(np.pi * (y[ind] - 1 / 2))
-        # return x
+        Returns
+        -------
+        x : NDArray[np.float64]
+            Percentage point function values evaluated at y.
+        """
+        if np.isscalar(y):
+            y = [y]
+        y = np.asarray(y)
 
-        x = semicircular.ppf(y, scale=self.scale, loc=self.loc)
-        return x
+        if y.ndim != 1:
+            raise ValueError("Input points 'y' must be one-dimensional.")
+        if y.dtype.kind not in "iuf":
+            raise TypeError("Input points 'y' must be real numbers.")
+        y = y.astype(np.float64, copy=False)
+
+        return semicircular.ppf(y, scale=self.radius, loc=self.loc)
     
-    def mean(self):
-        """ Return the mean of the Wigner semicircle distribution.
+    def mean(self) -> np.float64:
+        """ 
+        Return the mean of the Wigner semicircle distribution.
 
-            Returns
-            -------
-            mean : float
-                Mean of the Wigner semicircle distribution. """
-        
-        mean = semicircular.mean(scale=self.scale, loc=self.loc)
-        return mean
+        Returns
+        -------
+        mean : np.float64
+            Mean of the Wigner semicircle distribution.
+        """
+        return semicircular.mean(scale=self.radius, loc=self.loc)
     
-    def var(self):
-        """ Return the variance of the Wigner semicircle distribution.
+    def var(self) -> np.float64:
+        """ 
+        Return the variance of the Wigner semicircle distribution.
 
-            Returns
-            -------
-            var : float
-                Variance of the Wigner semicircle distribution. """
-        
-        var = semicircular.var(scale=self.scale, loc=self.loc)
-        return var
+        Returns
+        -------
+        var : np.float64
+            Variance of the Wigner semicircle distribution.
+        """
+        return semicircular.var(scale=self.radius, loc=self.loc)
     
-    def skew(self):
-        """ Return the skewness of the Wigner semicircle distribution.
+    def skew(self) -> np.float64:
+        """ 
+        Return the skewness of the Wigner semicircle distribution.
 
-            Returns
-            -------
-            skew : float
-                Skewness of the Wigner semicircle distribution. """
-        
-        skew = semicircular.stats(scale=self.scale, loc=self.loc, moments='s')
-        return skew
+        Returns
+        -------
+        skew : np.float64
+            Skewness of the Wigner semicircle distribution.
+        """
+        return semicircular.stats(scale=self.radius, loc=self.loc, moments='s')
     
-    def kurt(self):
-        """ Return the kurtosis of the Wigner semicircle distribution.
+    def kurt(self) -> np.float64:
+        """ 
+        Return the kurtosis of the Wigner semicircle distribution.
 
-            Returns
-            -------
-            kurt : float
-                Kurtosis of the Wigner semicircle distribution. """
+        Returns
+        -------
+        kurt : np.float64
+            Kurtosis of the Wigner semicircle distribution.
+        """
+        return semicircular.stats(scale=self.radius, loc=self.loc, moments='k')
+
+    def sample(
+        self,
+        n: int,
+        method: Literal["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"] = "MC", 
+        seed: int | None = None,
+    ) -> np.NDArray[np.float64]:
+        """
+        Return n samples from the Wigner semicircle distribution.
         
-        kurt = semicircular.stats(scale=self.scale, loc=self.loc, moments='k')
-        return kurt
+        Parameters
+        ----------
+        n : int
+            Number of samples to generate.
+        method : Literal["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"], default is "MC"
+            Sampling methods are "MC" (Monte Carlo), "QMC_Halton" (Halton sequence),
+            "QMC_LHS" (Latin hypercube sampling), and "QMC_Sobol" (Sobol sequence).
+        seed : int or None, default is None
+            Seed for the random number generator.
 
-    def sample(self, n, method="MC", seed=None): 
-        """Return n samples from the Wigner semicircle distribution.
+        Returns
+        -------
+        samples : NDArray[np.float64]
+            Generated samples from the Wigner semicircle distribution.
+        """
+        if not isinstance(n, (int, np.integer)):
+            raise TypeError("Parameter 'n' (number of samples) must be an integer.")
+        if n <= 0 or not np.isfinite(n):
+            raise ValueError("Parameter 'n' (number of samples) must be a positive finite integer.")
 
-            Parameters
-            ----------
-            n : int
-                Number of samples to generate.
+        if method not in ["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"]:
+            raise ValueError("Invalid sampling method. Method must be one of 'MC', 'QMC_Halton', 'QMC_LHS', 'QMC_Sobol'.")
 
-            method : str, default: "MC"
-                Sampling method to use. Options are "MC" (Monte Carlo), "QMC_Halton" (Quasi-Monte Carlo using Halton sequence),
-                "QMC_LHS" (Quasi-Monte Carlo using Latin Hypercube Sampling), and "QMC_Sobol" (Quasi-Monte Carlo using Sobol sequence).
-
-            seed : int or None, default: None
-                Seed for the random number generator.
-
-            Returns
-            -------
-            samples : array_like
-                Generated samples from the Wigner semicircle distribution."""
-        if not isinstance(n, (int, np.integer)) or n <= 0:
-            raise ValueError("Number of samples must be a positive integer.")
         if seed is not None and not isinstance(seed, (int, np.integer)):
-            raise ValueError("seed must be an integer or None.")
-        if not np.isfinite(n):
-            raise ValueError("Number of samples must be a finite value.")
+            raise TypeError("Parameter 'seed' must be an integer or None.")
 
         y = UniformDistribution(0, 1).sample(n, method, seed=seed)
-        samples = self.ppf(y)
-        return samples
+        return self.ppf(y)
 
-    def transform(self, shift=0, scale=1):
-        """ Return a translated and scaled Wigner semicircle distribution.
+    def transform(
+        self,
+        shift: float = 0,
+        scale: float = 1,
+    ) -> "SemiCircleDistribution":
+        """
+        Return a translated and scaled Wigner semicircle distribution.
 
-            The transformation is defined as
+        The transformation is defined as
 
-            Y = scale * X + shift,
+        Y = scale * X + shift,
 
-            where X is the original random variable.
+        where X is the original random variable.
+    
+        Parameters
+        ----------
+        shift : float, default is 0
+            Shift to apply to the distribution.
+
+        scale : float, default is 1
+            Positive scale factor to apply to the distribution.
         
-            Parameters
-            ----------
-            shift : float, default: 0
-                Shift to apply to the distribution.
-
-            scale : float, default: 1
-                Positive scale factor to apply to the distribution.
-            
-            Returns
-            -------
-            new_dist : SemiCircleDistribution
-                Translated and scaled Wigner semicircle distribution."""
-
-        if not (isinstance(shift, (int, float, np.number))):
-            raise ValueError("Shift must be a numeric value.")
-        if not (isinstance(scale, (int, float, np.number)) and scale > 0):
-            raise ValueError("Scale must be a positive numeric value.")
+        Returns
+        -------
+        new_dist : SemiCircleDistribution
+            Translated and scaled Wigner semicircle distribution.
+        """
+        if not isinstance(shift, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'shift' must be a numeric value.")
+        shift = np.float64(shift)
         if not np.isfinite(shift):
-            raise ValueError("Shift must be a finite value.")
-        if not np.isfinite(scale):
-            raise ValueError("Scale must be a finite value.")
+            raise ValueError("Parameter 'shift' must be a finite value.")
 
+        if not isinstance(scale, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'scale' must be a numeric value.")
+        scale = np.float64(scale)
+        if not np.isfinite(scale) or scale <= 0:
+            raise ValueError("Parameter 'scale' must be a finite positive value.")
+    
         new_radius = self.radius * scale
         new_loc = self.loc * scale + shift
-        return SemiCircleDistribution(new_radius, new_loc)
 
-    def get_shift(self):
-        """ Return the shift (location) parameter of the Wigner semicircle distribution.
+        return SemiCircleDistribution(radius=new_radius, loc=new_loc)
 
-            Returns
-            -------
-            shift : float
-                Shift (location) parameter of the Wigner semicircle distribution."""
+    def get_shift(self) -> np.float64:
+        """
+        Return the center ('loc' parameter) of the Wigner semicircle distribution.
 
-        shift = self.loc
-        return shift
+        Returns
+        -------
+        shift : np.float64
+            Center ('loc' parameter) of the Wigner semicircle distribution.
+        """
+        return self.loc
 
-    def get_scale(self):
-        """ Return the scale (radius) parameter of the Wigner semicircle distribution.
+    def get_scale(self) -> np.float64:
+        """ 
+        Return the 'radius' parameter of the Wigner semicircle distribution.
 
-            Returns
-            -------
-            scale : float
-                Scale (radius) parameter of the Wigner semicircle distribution."""
+        Returns
+        -------
+        scale : np.float64
+            'radius' parameter of the Wigner semicircle distribution.
+        """
+        return self.radius
 
-        scale = self.radius
-        return scale
+    def fix_moments(
+        self,
+        mean: float = 0,
+        var: float = 0.25,
+    ) -> "SemiCircleDistribution":
+        """ 
+        Fix the Wigner semicircle distribution to have specified mean and variance.
 
-    def fix_moments(self, mean=0, var=0.25):
-        """ Fix the Wigner semicircle distribution to have specified mean and variance.
+        Parameters
+        ----------
+        mean : np.float64, default is 0
+            Desired mean of the distribution.
+            
+        var : np.float64, default is 0.25
+            Desired positive variance of the distribution.
 
-            Parameters
-            ----------
-            mean : float, default: 0
-                Desired mean of the distribution.
-                
-            var : float, default: 0.25
-                Desired positive variance of the distribution.
-    
-            Returns
-            -------
-            new_dist : SemiCircleDistribution
-                Wigner semicircle distribution with the specified mean and variance."""
+        Returns
+        -------
+        new_dist : SemiCircleDistribution
+            Wigner semicircle distribution with the specified mean and variance.
+        """
+        if not isinstance(mean, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'mean' must be a numeric value.")
+        mean = np.float64(mean)
+        if not np.isfinite(mean):
+            raise ValueError("Parameter 'mean' must be a finite value.")
+
+        if not isinstance(var, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'var' must be a numeric value.")
+        var = np.float64(var)
+        if not np.isfinite(var) or var <= 0:
+            raise ValueError("Parameter 'var' must be a finite positive value.")
 
         new_radius = np.sqrt(4 * var)
         new_loc = mean
-        return SemiCircleDistribution(new_radius, new_loc)
 
-    def gpc_dist(self):
-        """ Return the GPC germ distribution for the Wigner semicircle distribution.
+        return SemiCircleDistribution(radius=new_radius, loc=new_loc)
 
-            Returns
-            -------
-            germ_dist : SemiCircleDistribution object
-                GPC germ distribution."""
-        
-        germ_dist = SemiCircleDistribution(radius=1)
-        return germ_dist
+    def gpc_dist(self) -> "SemiCircleDistribution":
+        """ 
+        Return the GPC germ distribution for the Wigner semicircle distribution.
 
-    def gpc_polysys(self, orthonormal=True):
-        """ Return the GPC polynomial system for the Wigner semicircle distribution.
+        Returns
+        -------
+        germ_dist : SemiCircleDistribution
+            GPC germ distribution.
+        """
+        return SemiCircleDistribution(radius=1)
+
+    def gpc_polysys(self, orthonormal: bool = True) -> "ChebyshevUPolynomials":
+        """ 
+        Return the GPC polynomial system for the Wigner semicircle distribution.
                 
-            Returns
-            -------
-            polysys : PolynomialSystem object
-                GPC polynomial system for the Wigner semicircle distribution."""
+        Returns
+        -------
+        polysys : ChebyshevUPolynomials
+            GPC polynomial system for the Wigner semicircle distribution.
         
+        Raises
+        ------
+        ValueError
+            If no polynomial system exists for the current distribution.
+        """
+        if not isinstance(orthonormal, (bool, np.bool_)):
+            raise TypeError("Parameter 'orthonormal' must be a boolean value.")
+
         if self.radius == 1 and self.loc == 0:
             from ..polysys.ChebyshevUPolynomials import ChebyshevUPolynomials
 
             return ChebyshevUPolynomials(orthonormal=orthonormal)
         else:  
-            raise Exception(f"No polynomial system for this distribution ({self})")
+            raise ValueError(f"No polynomial system for this distribution ({self})")
 
-    def convert_to(self, from_unit, to_unit):
-        """ Convert the distribution parameters to a different unit.
+    def convert_to(
+        self,
+        from_unit: str,
+        to_unit: str
+    ) -> None:
+        """ 
+        Convert the distribution parameters from one unit to another in place.
 
-            Parameters
-            ----------
-            from_unit : str
-                Source unit.
+        Parameters
+        ----------
+        from_unit : str
+            Current unit of the distribution parameters. (e.g., 'm', 'cm', 'inch')
+        to_unit : str
+            Target unit of the distribution parameters.
 
-            to_unit : str
-                Target unit.
-
-            Returns
-            -------
-            report : str
-                Description of the conversion.
-
-            Raises
-            ------
-            pint.DimensionalityError
-                If the source and target units are incompatible."""
-
+        Raises
+        ------
+        pint.DimensionalityError
+            If the source and target units are incompatible.
+        """
         ureg = pint.UnitRegistry()
         self.radius = ureg.Quantity(self.radius, from_unit).to(to_unit).magnitude
+
         self.loc = ureg.Quantity(self.loc, from_unit).to(to_unit).magnitude
         self.scale = self.radius
 
-        report = f"Converted from {from_unit} to {to_unit}."
-        return report
+    def copy(self) -> "SemiCircleDistribution":
+        """ 
+        Create a deep copy of the SemiCircleDistribution.
 
-    def copy(self):
-        """ Create a deep copy of the SemiCircleDistribution.
-
-            Returns
-            -------
-            SemiCircleDistribution
-                A new SemiCircleDistribution instance with the same attributes as the current SemiCircleDistribution."""
-
+        Returns
+        -------
+        copy_dist : SemiCircleDistribution
+            A new SemiCircleDistribution instance with the same attributes as the current SemiCircleDistribution.
+        """
         return SemiCircleDistribution(radius=self.radius, loc=self.loc)

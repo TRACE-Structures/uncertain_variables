@@ -1,405 +1,450 @@
 import pint
+from typing import Literal
+
 import numpy as np
+from numpy.typing import ArrayLike, NDArray
+from scipy.stats import expon
 
 from .Distribution import Distribution
 from .UniformDistribution import UniformDistribution
 
-from scipy.stats import expon
 
 class ExponentialDistribution(Distribution):
-    """Shifted exponential probability distribution.
+    """
+    Exponential probability distribution.
 
-        Attributes
-        ----------
-        lambda_ : float
-            Positive rate parameter of the exponential distribution (default: 1).
-            
-        scale : float
-            Scale parameter of the exponential distribution (1/lambda_).
-            
-        loc : float
-            Location parameter (default: 0); support is ``[loc, inf)``."""
+    Attributes
+    ----------
+    lambda_ : float, default is 1
+        Positive rate parameter of the exponential distribution.
+    loc : float, default is 0
+        Location parameter, starting point of the support.
+    """
     
-    def __init__(self, lambda_=1, loc=0):
-        """Initialize an exponential distribution with rate ``lambda_`` and location ``loc``.
-
-            Parameters
-            ----------
-            lambda_ : float, default: 1
-                Positive rate parameter of the exponential distribution.
-
-            loc : float, default: 0
-                Location parameter of the distribution."""
-
-        if not (isinstance(lambda_, (int, float, np.number)) and lambda_ > 0):
+    def __init__(
+        self,
+        lambda_: float = 1,
+        loc: float = 0,
+    ) -> None:
+        """
+        Initialize an exponential distribution with rate parameter 'lambda_' 
+        and location parameter 'loc' on the interval '[loc, inf)'.
+        """
+        if not isinstance(lambda_, (int, float, np.integer, np.floating)):
+            raise TypeError("lambda_ must be a number.")
+        lambda_ = np.float64(lambda_)
+        if lambda_ <= 0:
             raise ValueError("lambda_ must be a positive number.")
-
+        
+        if not isinstance(loc, (int, float, np.integer, np.floating)):
+            raise TypeError("loc must be a number.")
+        loc = np.float64(loc)
+        
         self.lambda_ = lambda_
         self.scale = 1 / lambda_
         self.loc = loc
 
-    def __repr__(self):
-        """ Returns the string representation of the ExponentialDistribution object.
+    def __repr__(self) -> str:
+        """ 
+        Returns the string representation of the ExponentialDistribution object.
 
-            Returns
-            -------
-            repr_string : str
-                String representation of the ExponentialDistribution object."""
-        
-        repr_string = "Exp({:.2f}), loc={:.2f}".format(self.lambda_, self.loc)
-        return repr_string
+        Returns
+        -------
+        repr_string : str
+            String representation of the ExponentialDistribution object.
+        """
+        return "Exp({:.2f}), loc={:.2f}".format(self.lambda_, self.loc)
     
-    def __eq__(self, other):
-        """ Check if two ExponentialDistribution objects are equal.
+    def __eq__(self, other: "ExponentialDistribution") -> bool:
+        """
+        Check if two ExponentialDistribution objects are equal.
 
-            Parameters
-            ----------
-            other : ExponentialDistribution
-                Another ExponentialDistribution object to compare with.
+        Parameters
+        ----------
+        other : ExponentialDistribution
+            Another ExponentialDistribution object to compare with.
 
-            Returns
-            -------
-            is_equal : bool
-                True if the two ExponentialDistribution objects are equal, False otherwise."""
-        
+        Returns
+        -------
+        is_equal : bool
+            True if the two ExponentialDistribution objects are equal, False otherwise.
+        """
         if not isinstance(other, ExponentialDistribution):
             return False
         
-        is_equal = (self.lambda_ == other.lambda_) and (self.loc == other.loc)
-        return is_equal
+        return self.lambda_ == other.lambda_ and self.loc == other.loc
     
-    def get_dist_type(self):
-        """ Return the type of the distribution.
+    def get_dist_type(self) -> str:
+        """
+        Return the type of the distribution.
 
-            Returns
-            -------
-            type_string : str
-                Type of the distribution."""
-        
-        type_string = "exp"
-        return type_string
+        Returns
+        -------
+        type_string : str
+            Type of the distribution.
+        """
+        return "exp"
     
-    def get_dist_params(self):
-        """ Return the parameters of the exponential distribution.
+    def get_dist_params(self) -> dict[str, np.float64]:
+        """
+        Return the parameters of the exponential distribution.
 
-            Returns
-            -------
-            params : array_like of shape (2,)
-                Distribution parameters [lambda_, loc], where lambda_ is 
-                the rate parameter and loc is the location parameter."""
+        Returns
+        -------
+        params : dict[str, np.float64]
+            Distribution parameters {'lambda_': lambda_, 'loc': loc}, where 'lambda_' is 
+            the rate parameter, and 'loc' is the start of the interval.
+        """
+        return {"lambda_": self.lambda_, "loc": self.loc}
+
+    def pdf(self, x: ArrayLike) -> NDArray[np.float64]:
+        """ 
+        Return the probability density function of the exponential distribution, evaluated at x.
+
+        Parameters
+        ----------
+        x : ArrayLike
+            Points at which to evaluate the PDF.
+
+        Returns
+        -------
+        y : NDArray[np.float64]
+            Probability density function values at x.
+        """
+        if np.isscalar(x):
+            x = [x]
+        x = np.asarray(x)
+
+        if x.ndim != 1:
+            raise ValueError("Input points 'x' must be one-dimensional.")
+        if x.dtype.kind not in "iuf":
+            raise TypeError("Input points 'x' must be real numbers.")
+        x = x.astype(np.float64, copy=False)
+    
+        return expon.pdf(x, scale=self.scale, loc=self.loc)
+
+    def cdf(self, x: ArrayLike) -> NDArray[np.float64]:
+        """ 
+        Return the cumulative distribution function (CDF) of the exponential distribution, evaluated at x.
+
+        Parameters
+        ----------
+        x : ArrayLike
+            Points at which to evaluate the CDF.
+
+        Returns
+        -------
+        y : NDArray[np.float64]
+            Cumulative distribution function values at x.
+        """
+        if np.isscalar(x):
+            x = [x]
+        x = np.asarray(x)
+
+        if x.ndim != 1:
+            raise ValueError("Input points 'x' must be one-dimensional.")
+        if x.dtype.kind not in "iuf":
+            raise TypeError("Input points 'x' must be real numbers.")
+        x = x.astype(np.float64, copy=False)
         
-        params = np.array([self.lambda_, self.loc])
-        return params
+        return expon.cdf(x, scale=self.scale, loc=self.loc)
 
-    def pdf(self, x):
-        """ Return the probability density function of the exponential distribution, evaluated at x.
+    def ppf(self, y: ArrayLike) -> NDArray[np.float64]:
+        """ 
+        Return the percentage point function (inverse of CDF) of the exponential distribution, evaluated at y.
 
-            Parameters
-            ----------
-            x : array_like
-                Points at which to evaluate the pdf.
+        Parameters
+        ----------
+        y : ArrayLike
+            Points at which to evaluate the PPF.
 
-            Returns
-            -------
-            y : array_like
-                Probability density function values at x."""
+        Returns
+        -------
+        x : NDArray[np.float64]
+            Percentage point function values evaluated at y.
+        """
+        if np.isscalar(y):
+            y = [y]
+        y = np.asarray(y)
 
-        # x = np.asarray(x)
-        # lambda_ = self.lambda_
-        # y = np.zeros(x.shape)
-        # ind = x >= 0
-        # y[ind] = lambda_ * np.exp(-lambda_ * x[ind])
-        # y = unwrap_if_scalar(y)
-        # return y
-        y = expon.pdf(x, scale=self.scale, loc=self.loc)
-        return y
+        if y.ndim != 1:
+            raise ValueError("Input points 'y' must be one-dimensional.")
+        if y.dtype.kind not in "iuf":
+            raise TypeError("Input points 'y' must be real numbers.")
+        y = y.astype(np.float64, copy=False)
 
-    def cdf(self, x):
-        """ Return the cumulative distribution function of the exponential distribution, evaluated at x.
+        return expon.ppf(y, scale=self.scale, loc=self.loc)
 
-            Parameters
-            ----------
-            x : array_like
-                Points at which to evaluate the cdf.
+    def mean(self) -> np.float64:
+        """ 
+        Return the mean of the exponential distribution.
 
-            Returns
-            -------
-            y : array_like
-                Cumulative distribution function values at x."""
-        
-        # x = np.asarray(x)
-        # lambda_ = self.lambda_
-        # y = np.zeros(x.shape)
-        # ind = x >= 0
-        # y[ind] = 1 - np.exp(-lambda_ * x[ind])
-        # y = unwrap_if_scalar(y)
-        # return y
+        Returns
+        -------
+        mean : np.float64
+            Mean of the exponential distribution.
+        """
+        return expon.mean(scale=self.scale, loc=self.loc)
 
-        y = expon.cdf(x, scale=self.scale, loc=self.loc)
-        return y
+    def var(self) -> np.float64:
+        """ 
+        Return the variance of the exponential distribution.
 
-    def ppf(self, y):
-        """ Return the percentage point function (inverse of cdf) of the exponential distribution, evaluated at y.
+        Returns
+        -------
+        var : np.float64
+            Variance of the exponential distribution.
+        """
+        return expon.var(scale=self.scale, loc=self.loc)
 
-            Parameters
-            ----------
-            y : array_like
-                Points at which to evaluate the PPF.
+    def skew(self) -> np.float64:
+        """ 
+        Return the skewness of the exponential distribution.
 
-            Returns
-            -------
-            x : array_like
-                PPF values evaluated at y."""
-        
-        # y = np.asarray(y)
-        # lambda_ = self.lambda_
-        # x = np.full(np.size(y), np.nan)
-        # ind = (y >= 0) & (y <= 1)
-        # # ignore RuntimeWarning in case x == 0
-        # with np.errstate(divide="ignore", invalid="ignore"):
-        #     x[ind] = -np.log(1 - y[ind]) / lambda_
-        # x = unwrap_if_scalar(x)
-        # return x
+        Returns
+        -------
+        skew : np.float64
+            Skewness of the exponential distribution.
+        """
+        return expon.stats(scale=self.scale, loc=self.loc, moments='s')
 
-        x = expon.ppf(y, scale=self.scale, loc=self.loc)
-        return x
+    def kurt(self) -> np.float64:
+        """ 
+        Return the kurtosis of the exponential distribution.
 
-    def mean(self):
-        """ Return the mean of the exponential distribution.
+        Returns
+        -------
+        kurt : np.float64
+            Kurtosis of the exponential distribution.
+        """
+        return expon.stats(scale=self.scale, loc=self.loc, moments='k')
 
-            Returns
-            -------
-            mean : float
-                Mean of the exponential distribution."""
-        
-        mean = expon.mean(scale=self.scale, loc=self.loc)
-        return mean
+    def sample(
+        self,
+        n: int,
+        method: Literal["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"] = "MC", 
+        seed: int | None = None,
+    ) -> np.NDArray[np.float64]:
+        """
+        Return n samples from the exponential distribution.
 
-    def var(self):
-        """ Return the variance of the exponential distribution.
+        Parameters
+        ----------
+        n : int
+            Number of samples to generate.
+        method : Literal["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"], default is "MC"
+            Sampling methods are "MC" (Monte Carlo), "QMC_Halton" (Halton sequence),
+            "QMC_LHS" (Latin hypercube sampling), and "QMC_Sobol" (Sobol sequence).
+        seed : int or None, default is None
+            Seed for the random number generator.
 
-            Returns
-            -------
-            var : float
-                Variance of the exponential distribution."""
-            
-        var = expon.var(scale=self.scale, loc=self.loc)
-        return var
+        Returns
+        -------
+        samples : NDArray[np.float64]
+            Generated samples from the exponential distribution.
+        """
+        if not isinstance(n, (int, np.integer)):
+            raise TypeError("Parameter 'n' (number of samples) must be an integer.")
+        if n <= 0 or not np.isfinite(n):
+            raise ValueError("Parameter 'n' (number of samples) must be a positive finite integer.")
 
-    def skew(self):
-        """ Return the skewness of the exponential distribution.
+        if method not in ["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"]:
+            raise ValueError("Invalid sampling method. Method must be one of 'MC', 'QMC_Halton', 'QMC_LHS', 'QMC_Sobol'.")
 
-            Returns
-            -------
-            skew : float
-                Skewness of the exponential distribution."""
-        
-        return 2
-
-    def kurt(self):
-        """ Return the kurtosis of the exponential distribution.
-
-            Returns
-            -------
-            kurt : float
-                Kurtosis of the exponential distribution."""
-        
-        return 6
-
-    def sample(self, n, method="MC", seed=None):
-        """Draw ``n`` samples from the exponential distribution.
-        
-            Parameters
-            ----------
-            n : int
-                Number of samples to generate.
-
-            method : str, default: "MC"
-                Sampling method: "MC" (Monte Carlo), "QMC_Halton" (Halton sequence),
-                "QMC_LHS" (Latin hypercube sampling), or "QMC_Sobol" (Sobol sequence).
-
-            seed : int or None, default: None
-                Seed for the random number generator.
-
-            Returns
-            -------
-            samples : array_like
-                Generated samples from the exponential distribution."""
-        
-        if not isinstance(n, (int, np.integer)) or n <= 0:
-            raise ValueError("Number of samples must be a positive integer.")
         if seed is not None and not isinstance(seed, (int, np.integer)):
-            raise ValueError("seed must be an integer or None.")
-        if not np.isfinite(n):
-            raise ValueError("Number of samples must be a finite value.")
+            raise TypeError("Parameter 'seed' must be an integer or None.")
 
         y = UniformDistribution(0, 1).sample(n, method, seed=seed)
-        samples = self.ppf(y)
-        return samples
+        return self.ppf(y)
 
-    def transform(self, shift=0, scale=1):
-        """ Return a translated and scaled exponential distribution.
+    def transform(
+        self,
+        shift: float = 0,
+        scale: float = 1,
+    ) -> "ExponentialDistribution":
+        """ 
+        Return a translated and scaled exponential distribution.
 
-            The transformation is defined as
+        The transformation is defined as
 
-            Y = scale * X + shift,
+        Y = scale * X + shift,
 
-            where X is the original random variable.
+        where X is the original random variable.
 
-            Parameters
-            ----------
-            shift : float, default: 0
-                Shift to apply to the distribution.
-
-            scale : float, default: 1
-                Positive scale factor to apply to the distribution.
-            
-            Returns
-            -------
-            new_dist : ExponentialDistribution
-                Translated and scaled exponential distribution."""
-
-        if not (isinstance(shift, (int, float, np.number))):
-            raise ValueError("Shift must be a numeric value.")
-        if not (isinstance(scale, (int, float, np.number)) and scale > 0):
-            raise ValueError("Scale must be a positive numeric value.")
+        Parameters
+        ----------
+        shift : float, default is 0
+            Shift to apply to the distribution.
+        scale : float, default is 1
+            Positive scale factor to apply to the distribution.
+        
+        Returns
+        -------
+        new_dist : ExponentialDistribution
+            Translated and scaled exponential distribution.
+        """
+        if not isinstance(shift, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'shift' must be a numeric value.")
+        shift = np.float64(shift)
         if not np.isfinite(shift):
-            raise ValueError("Shift must be a finite value.")
-        if not np.isfinite(scale):
-            raise ValueError("Scale must be a finite value.")
+            raise ValueError("Parameter 'shift' must be a finite value.")
+
+        if not isinstance(scale, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'scale' must be a numeric value.")
+        scale = np.float64(scale)
+        if not np.isfinite(scale) or scale <= 0:
+            raise ValueError("Parameter 'scale' must be a finite positive value.")
 
         new_loc = scale * self.loc + shift
         new_lambda = self.lambda_ / scale
         return ExponentialDistribution(lambda_=new_lambda, loc=new_loc)
 
-    def get_shift(self):
-        """ Return the shift (location) parameter of the exponential distribution.
+    def get_shift(self) -> np.float64:
+        """ 
+        Return the shift of the exponential distribution, i.e., the location parameter.
 
-            Returns
-            -------
-            shift : float
-                Shift (location) parameter of the exponential distribution."""
+        Returns
+        -------
+        shift : np.float64
+            Location parameter, starting point of the support.
+        """
+        return self.loc
 
-        shift = self.loc
-        return shift
+    def get_scale(self) -> np.float64:
+        """ 
+        Return the scale of the exponential distribution.
 
-    def get_scale(self):
-        """ Return the scale 1/lambda_ parameter of the exponential distribution.
+        Returns
+        -------
+        scale : np.float64
+            Scale parameter of the exponential distribution (1/lambda_).
+        """
+        return self.scale
 
-            Returns
-            -------
-            scale : float
-                Scale (1/lambda_) parameter of the exponential distribution."""
+    def fix_moments(
+        self,
+        mean: float = 1,
+        var: float | None = None,
+        loc: float = 0,
+    ) -> "ExponentialDistribution":
+        """ 
+        Fix the exponential distribution to have specified mean, variance, and location.
 
-        scale = self.scale
-        return scale
+        Parameters
+        ----------
+        mean : float, default is 1
+            Desired mean of the distribution.
+        var : float or None, default is None
+            Desired variance of the distribution. If None, it will be inferred from mean and loc.
+        loc : float, default is 0
+            Location parameter, starting point of the support.
 
-    def fix_moments(self, mean=1, var=1, loc=0):
-        """ Fix the exponential distribution to have specified mean, variance, and location.
-
-            Parameters
-            ----------
-            mean : float, default: 1
-                Desired mean of the distribution; must exceed ``loc``.
-
-            var : float or None, default: 1
-                Desired variance. It must equal ``(mean - loc) ** 2``; use ``None``
-                to infer that variance from ``mean`` and ``loc``.
-                
-            loc : float, default=0
-                Location parameter of the distribution. Default is 0.
-
-            Returns
-            -------
-            new_dist : ExponentialDistribution
-                Exponential distribution with the specified mean, variance, and location."""
-        
-        if not isinstance(mean, (int, float, np.number)):
-            raise ValueError("Mean must be a numeric value.")
-        if not isinstance(var, (int, float, np.number)) and var is not None:
-            raise ValueError("Variance must be a numeric value or None.")
-        if not isinstance(loc, (int, float, np.number)):
-            raise ValueError("Location must be a numeric value.")
-
+        Returns
+        -------
+        new_dist : ExponentialDistribution
+            Exponential distribution with the specified mean, variance, and location.
+        """
+        if not isinstance(mean, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'mean' must be a numeric value.")
+        mean = np.float64(mean)
         if not np.isfinite(mean):
-            raise ValueError("Mean must be a finite value.")
-        if var is not None and not np.isfinite(var):
-            raise ValueError("Variance must be a finite value.")
+            raise ValueError("Parameter 'mean' must be a finite value.")
+
+        if not isinstance(var, (int, float, np.integer, np.floating)) and var is not None:
+            raise TypeError("Parameter 'var' must be a numeric value or None.")
+        if var is not None:
+            var = np.float64(var)
+            if not np.isfinite(var):
+                raise ValueError("Parameter 'var' must be a finite value or None.")
+            if var <= 0:
+                raise ValueError("Parameter 'var' must be a positive value or None.")
+
+        if not isinstance(loc, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'loc' must be a numeric value.")
+        loc = np.float64(loc)
         if not np.isfinite(loc):
-            raise ValueError("Location must be a finite value.")
+            raise ValueError("Parameter 'loc' must be a finite value.")
 
         if mean <= loc:
             raise ValueError("Mean must be greater than loc.")
-
+        
         if var is None:
             var = (mean - loc)**2
-        elif not isinstance(var, (int, float, np.number)) or not np.isfinite(var) or var <= 0:
-            raise ValueError("Variance must be a positive finite number.")
         elif not np.isclose(var, (mean - loc)**2):
             raise ValueError("Mean and variance are incompatible with the specified location.")
 
         new_lambda = 1 / (mean - loc)
         return ExponentialDistribution(new_lambda, loc)
 
-    def gpc_dist(self):
-        """ Return the GPC germ distribution.
+    def gpc_dist(self) -> "ExponentialDistribution":
+        """ 
+        Return the GPC germ distribution for the exponential distribution.
 
-            Returns
-            -------
-            germ_dist : Distribution object
-                GPC germ distribution."""
-            
-        germ_dist = ExponentialDistribution(1)
-        return germ_dist
+        Returns
+        -------
+        germ_dist : Distribution object
+            GPC germ distribution.
+        """
+        return ExponentialDistribution(lambda_=1, loc=0)
 
-    def gpc_polysys(self, orthonormal=True):
-        """ Return the GPC polynomial system for the exponential distribution.
+    def gpc_polysys(self, orthonormal: bool = True) -> "LaguerrePolynomials":
+        """ 
+        Return the GPC polynomial system for the exponential distribution.
 
-            Returns
-            -------
-            polysys : PolynomialSystem object
-                GPC polynomial system for the exponential distribution."""
-        if self.lambda_ == 1:
+        Returns
+        -------
+        polysys : LaguerrePolynomials
+            GPC polynomial system for the exponential distribution.
+
+        Raises
+        ------
+        ValueError
+            If no polynomial system exists for the current distribution.
+        """
+        if not isinstance(orthonormal, (bool, np.bool_)):
+            raise TypeError("Parameter 'orthonormal' must be a boolean value.")
+        
+        if self.lambda_ == 1 and self.loc == 0:
             from ..polysys import LaguerrePolynomials
 
             return LaguerrePolynomials(orthonormal=orthonormal)
         else:
-            raise Exception(f"No polynomial system for this distribution ({self})")
+            raise ValueError(f"No polynomial system for this distribution ({self})")
 
-    def convert_to(self, from_unit, to_unit):
-        """ Convert the distribution parameters to a different unit.
+    def convert_to(
+        self,
+        from_unit: str,
+        to_unit: str
+    ) -> None:
+        """ 
+        Convert the distribution parameters from one unit to another in place.
 
-            Parameters
-            ----------
-            from_unit : str
-                Source unit.
+        Parameters
+        ----------
+        from_unit : str
+            Current unit of the distribution parameters. (e.g., 'm', 'cm', 'inch')
+        to_unit : str
+            Target unit of the distribution parameters.
 
-            to_unit : str
-                Target unit.
-
-            Returns
-            -------
-            report : str
-                Description of the conversion.
-
-            Raises
-            ------
-            pint.DimensionalityError
-                If the source and target units are incompatible."""
-
+        Raises
+        ------
+        pint.DimensionalityError
+            If the source and target units are incompatible.
+        """
         ureg = pint.UnitRegistry()
+
         self.lambda_ = ureg.Quantity(self.lambda_, from_unit).to(to_unit).magnitude
         self.scale = 1 / self.lambda_
+
         self.loc = ureg.Quantity(self.loc, from_unit).to(to_unit).magnitude
-        report = f"Converted from {from_unit} to {to_unit}."
-        return report
 
-    def copy(self):
-        """ Create a deep copy of the ExponentialDistribution.
+    def copy(self) -> "ExponentialDistribution":
+        """ 
+        Create a deep copy of the ExponentialDistribution.
 
-            Returns
-            -------
-            ExponentialDistribution
-                A new ExponentialDistribution instance with the same attributes as the current ExponentialDistribution."""
-
+        Returns
+        -------
+        copy_dist : ExponentialDistribution
+            A new ExponentialDistribution instance with the same attributes as the current ExponentialDistribution.
+        """
         return ExponentialDistribution(lambda_=self.lambda_, loc=self.loc)

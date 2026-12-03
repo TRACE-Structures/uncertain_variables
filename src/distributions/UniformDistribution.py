@@ -1,227 +1,269 @@
 import pint
+from typing import Literal
+
 import numpy as np
+from numpy.typing import ArrayLike, NDArray
+from scipy.stats import uniform
+from scipy.stats.qmc import Halton
+from scipy.stats.qmc import LatinHypercube as LHS
+from scipy.stats.qmc import Sobol    
 
 from .Distribution import Distribution
 
-from scipy.stats import uniform
-
-from scipy.stats.qmc import Halton
-from scipy.stats.qmc import LatinHypercube as LHS
-from scipy.stats.qmc import Sobol
-
 
 class UniformDistribution(Distribution):
-    """ Continuous uniform distribution on a finite interval.
+    """
+    Uniform distribution on a finite interval.
     
-        Attributes
-        ----------
-        a : float
-            Lower endpoint of the interval (default: 0).
-            
-        b : float
-            Upper endpoint of the interval (default: 1).
-            
-        loc : float
-            Lower endpoint of the interval (equal to ``a``).
+    Attributes
+    ----------
+    a : float, default is 0
+        Starting point of the interval.
         
-        scale : float
-            Width of the interval (equal to ``b - a``)."""
+    b : float, default is 1
+        Endpoint of the interval.
+    """
     
-    def __init__(self, a=0, b=1):
-        """ Initialize a uniform distribution on the interval ``[a, b]``.
+    def __init__(
+        self,
+        a: float = 0,
+        b: float = 1,
+    ) -> None:
+        """ 
+        Initialize a uniform distribution on the interval '[a, b]'.
+        """
+        if not (isinstance(a, (int, float, np.integer, np.floating))):
+            raise TypeError("Parameter 'a' must be a numeric value.")
+        a = np.float64(a)
+        if not np.isfinite(a):
+            raise ValueError("Parameter 'a' must be a finite numeric value.")
+
+        if not (isinstance(b, (int, float, np.integer, np.floating))):
+            raise TypeError("Parameter 'b' must be a numeric value.")
+        b = np.float64(b)
+        if not np.isfinite(b):
+            raise ValueError("Parameter 'b' must be a finite numeric value.")
         
-            Parameters
-            ----------
-            a : float, default: 0
-                Lower endpoint of the interval.
-                
-            b : float, default: 1
-                Upper endpoint of the interval."""
-
-        # assert b > a
-
-        if not (isinstance(a, (int, float, np.number)) and isinstance(b, (int, float, np.number)) and b > a):
-            raise ValueError("Uniform bounds must be numeric with b > a.")
-        if not (np.isfinite(a) and np.isfinite(b)):
-            raise ValueError("Uniform bounds must be finite numeric values.")
+        if b <= a:
+            raise ValueError("Parameter 'b' must be greater than 'a'.")
 
         self.a = a
         self.b = b
         
-        self.loc = a
         self.scale = b - a
 
-    def __repr__(self):
-        """ Returns the string representation of the UniformDistribution object.
+    def __repr__(self) -> str:
+        """
+        Returns the string representation of the UniformDistribution object.
         
-            Returns
-            -------
-            repr_string : str
-                String representation of the UniformDistribution object."""
-        
-        repr_string = "U({:.2f}, {:.2f})".format(self.a, self.b)
-        return repr_string
+        Returns
+        -------
+        repr_string : str
+            String representation of the UniformDistribution object.
+        """
+        return "U({:.2f}, {:.2f})".format(self.a, self.b)
     
-    def __eq__(self, other):        
-        """ Check if two UniformDistribution objects are equal.
+    def __eq__(self, other: "UniformDistribution") -> bool:        
+        """
+        Check if two UniformDistribution objects are equal.
         
-            Parameters
-            ----------
-            other : UniformDistribution
-                Another UniformDistribution object to compare with.
-                
-            Returns
-            -------
-            is_equal : bool
-                True if the two UniformDistribution objects are equal, False otherwise."""
-        
+        Parameters
+        ----------
+        other : UniformDistribution
+            Another UniformDistribution object to compare with.
+            
+        Returns
+        -------
+        is_equal : bool
+            True if the two UniformDistribution objects are equal, False otherwise.
+        """
         if not isinstance(other, UniformDistribution):
             return False
         
-        is_equal = (self.a == other.a) and (self.b == other.b)
-        return is_equal
+        return self.a == other.a and self.b == other.b
 
-    def get_dist_type(self):
-        """ Return the type of the distribution.
+    def get_dist_type(self) -> str:
+        """
+        Return the type of the distribution.
         
-            Returns
-            -------
-            dist_type : str
-                Type of the distribution."""
-        
-        dist_type = "unif"
-        return dist_type
+        Returns
+        -------
+        dist_type : str
+            Type of the distribution.
+        """
+        return "unif"
     
-    def get_dist_params(self):
-        """ Return the parameters of the uniform distribution.
+    def get_dist_params(self) -> dict[str, np.float64]:
+        """ 
+        Return the parameters of the uniform distribution.
         
-            Returns
-            -------
-            params : array_like of shape (2,)
-                Distribution parameters in the order [a, b], where a is
-                the lower bound and b is the upper bound of the distribution."""
-        
-        params = np.array([self.a, self.b])
-        return params
+        Returns
+        -------
+        params : dict[str, np.float64]
+            Distribution parameters {'a': a, 'b': b}, where 'a' is
+            the lower bound and 'b' is the upper bound of the distribution.
+        """
+        return {
+            "a": self.a,
+            "b": self.b
+        }
 
-    def pdf(self, x):
-        """ Return the probability density function of the uniform distribution, evaluated at x.
+    def pdf(self, x: ArrayLike) -> NDArray[np.float64]:
+        """
+        Return the probability density function of the uniform distribution, evaluated at x.
         
-            Parameters
-            ----------
-            x : array_like
-                Points at which to evaluate the pdf.
-                
-            Returns
-            -------
-            y : array_like
-                Probability density function values at x."""    
-
-        y = uniform.pdf(x, loc=self.loc, scale=self.scale)
-        return y
-
-    def cdf(self, x):
-        """ Return the cumulative distribution function of the uniform distribution, evaluated at x.
-        
-            Parameters
-            ----------
-            x : array_like
-                Points at which to evaluate the cdf.
-                
-            Returns
-            -------
-            y : array_like
-                Cumulative distribution function values at x."""        
-        
-        y = uniform.cdf(x, loc=self.loc, scale=self.scale)
-        return y
-
-    def ppf(self, y):
-        """ Return the percentage point function (inverse of cdf) of the uniform distribution, evaluated at y.
+        Parameters
+        ----------
+        x : ArrayLike
+            Points at which to evaluate the PDF.
             
-            Parameters
-            ----------
-            y : array_like
-                Points at which to evaluate the PPF.
-                
-            Returns
-            -------
-            x : array_like
-                PPF values evaluated at y."""    
+        Returns
+        -------
+        y : NDArray[np.float64]
+            Probability density function values at x.
+        """
+        if np.isscalar(x):
+            x = [x]
+        x = np.asarray(x)
 
-        x = uniform.ppf(y, loc=self.loc, scale=self.scale)
-        return x
+        if x.ndim != 1:
+            raise ValueError("Input points 'x' must be one-dimensional.")
+        if x.dtype.kind not in "iuf":
+            raise TypeError("Input points 'x' must be real numbers.")
+        x = x.astype(np.float64, copy=False)
 
-    def mean(self):
-        """ Return the mean of the uniform distribution.
+        return uniform.pdf(x, loc=self.a, scale=self.scale)
+
+    def cdf(self, x: ArrayLike) -> NDArray[np.float64]:
+        """
+        Return the cumulative distribution function of the uniform distribution, evaluated at x.
         
-            Returns
-            -------
-            mean : float
-                Mean of the uniform distribution."""    
-        
-        mean = uniform.mean(loc=self.loc, scale=self.scale)
-        return mean
+        Parameters
+        ----------
+        x : ArrayLike
+            Points at which to evaluate the CDF.
 
-    def var(self):
-        """ Return the variance of the uniform distribution.
+        Returns
+        -------
+        y : NDArray[np.float64]
+            Cumulative distribution function values at x.
+        """        
+        if np.isscalar(x):
+            x = [x]
+        x = np.asarray(x)
+
+        if x.ndim != 1:
+            raise ValueError("Input points 'x' must be one-dimensional.")
+        if x.dtype.kind not in "iuf":
+            raise TypeError("Input points 'x' must be real numbers.")
+        x = x.astype(np.float64, copy=False)
+
+        return uniform.cdf(x, loc=self.a, scale=self.scale)
+
+    def ppf(self, y: ArrayLike) -> NDArray[np.float64]:
+        """ 
+        Return the percentage point function (inverse of CDF) of the uniform distribution, evaluated at y.
             
-            Returns
-            -------
-            var : float
-                Variance of the uniform distribution."""    
+        Parameters
+        ----------
+        y : ArrayLike
+            Points at which to evaluate the PPF.
+            
+        Returns
+        -------
+        x : NDArray[np.float64]
+            Percentage point function values evaluated at y.
+        """
+        if np.isscalar(y):
+            y = [y]
+        y = np.asarray(y)
+
+        if y.ndim != 1:
+            raise ValueError("Input points 'y' must be one-dimensional.")
+        if y.dtype.kind not in "iuf":
+            raise TypeError("Input points 'y' must be real numbers.")
+        y = y.astype(np.float64, copy=False)
+
+        return uniform.ppf(y, loc=self.a, scale=self.scale)
+
+    def mean(self) -> np.float64:
+        """
+        Return the mean of the uniform distribution.
         
-        var = uniform.var(loc=self.loc, scale=self.scale)
-        return var
+        Returns
+        -------
+        mean : np.float64
+            Mean of the uniform distribution.
+        """    
+        return uniform.mean(loc=self.a, scale=self.scale)
 
-    def skew(self):
-        """ Return the skewness of the uniform distribution.
+    def var(self) -> np.float64:
+        """
+        Return the variance of the uniform distribution.
 
-            Returns
-            -------
-            skew : float
-                Skewness of the uniform distribution."""    
+        Returns
+        -------
+        var : np.float64
+            Variance of the uniform distribution.
+        """    
+        return uniform.var(loc=self.a, scale=self.scale)
+
+    def skew(self) -> np.float64:
+        """ 
+        Return the skewness of the uniform distribution.
+
+        Returns
+        -------
+        skew : np.float64
+            Skewness of the uniform distribution.
+        """    
+        return uniform.stats(loc=self.a, scale=self.scale, moments='s')
+
+    def kurt(self) -> np.float64:
+        """ 
+        Return the excess kurtosis of the uniform distribution.
+
+        Returns
+        -------
+        kurt : np.float64
+            Excess kurtosis of the uniform distribution.
+        """    
+        return uniform.stats(loc=self.a, scale=self.scale, moments='k')
+
+    def sample(
+        self,
+        n: int,
+        method: Literal["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"] = "MC", 
+        seed: int | None = None,
+    ) -> np.NDArray[np.float64]:
+        """
+        Return n samples from the uniform distribution.
         
-        skew = 0
-        return skew
+        Parameters
+        ----------
+        n : int
+            Number of samples to generate.
+        method : Literal["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"], default is "MC"
+            Sampling methods are "MC" (Monte Carlo), "QMC_Halton" (Halton sequence),
+            "QMC_LHS" (Latin hypercube sampling), and "QMC_Sobol" (Sobol sequence).
+        seed : int or None, default is None
+            Seed for the random number generator.
 
-    def kurt(self):
-        """ Return the excess kurtosis of the uniform distribution.
+        Returns
+        -------
+        samples : NDArray[np.float64]
+            Generated samples from the uniform distribution.
+        """
+        if not isinstance(n, (int, np.integer)):
+            raise TypeError("Parameter 'n' (number of samples) must be an integer.")
+        if n <= 0 or not np.isfinite(n):
+            raise ValueError("Parameter 'n' (number of samples) must be a positive finite integer.")
 
-            Returns
-            -------
-            kurt : float
-                Excess kurtosis of the uniform distribution."""    
-        
-        kurt = -6 / 5
-        return kurt
+        if method not in ["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"]:
+            raise ValueError("Invalid sampling method. Method must be one of 'MC', 'QMC_Halton', 'QMC_LHS', 'QMC_Sobol'.")
 
-    def sample(self, n, method="MC", seed=None):
-        """ Generate random samples from the uniform distribution using the specified sampling method.
-
-            Parameters
-            ----------
-            n : int
-                Number of samples to generate.
-
-            method : str, default: "MC"
-                Sampling method to use. Options are "MC" (Monte Carlo), "QMC_Halton" (Quasi-Monte Carlo using Halton sequence),
-                "QMC_LHS" (Quasi-Monte Carlo using Latin Hypercube Sampling), and "QMC_Sobol" (Quasi-Monte Carlo using Sobol sequence).
-
-            seed : int or None, default: None
-                Seed for the random number generator.
-
-            Returns
-            -------
-            samples : array_like
-                Generated random samples from the uniform distribution. """
-        
-        if not isinstance(n, (int, np.integer)) or n <= 0:
-            raise ValueError("Number of samples must be a positive integer.")
         if seed is not None and not isinstance(seed, (int, np.integer)):
-            raise ValueError("seed must be an integer or None.")
-        if not np.isfinite(n):
-            raise ValueError("Number of samples must be a finite value.")
+            raise TypeError("Parameter 'seed' must be an integer or None.")
 
         if method == "MC":
             rng = np.random.default_rng(seed)
@@ -235,163 +277,183 @@ class UniformDistribution(Distribution):
         elif method == "QMC_Sobol":
             sampler = Sobol(d=1, seed=seed)
             y = sampler.random(n).ravel()
-        else:
-            raise ValueError(f"Unknown sampling method: {method}")
+
         return self.ppf(y)
 
-    def transform(self, shift=0, scale=1):
-        """ Return a translated and scaled uniform distribution.
+    def transform(
+        self,
+        shift: float = 0,
+        scale: float = 1,
+    ) -> "UniformDistribution":
+        """
+        Return a translated and scaled uniform distribution.
 
-            The transformation is defined as
+        The transformation is defined as
 
-            Y = scale * X + shift,
+        Y = scale * X + shift,
 
-            where X is the original random variable.
+        where X is the original random variable.
+    
+        Parameters
+        ----------
+        shift : float, default is 0
+            Shift to apply to the distribution.
+        scale : float, default is 1
+            Positive scale factor to apply to the distribution.
         
-            Parameters
-            ----------
-            shift : float, default: 0
-                Shift to apply to the distribution.
-
-            scale : float, default: 1
-                Positive scale factor to apply to the distribution.
-            
-            Returns
-            -------
-            new_dist : UniformDistribution
-                Translated and scaled uniform distribution."""
-
-        if not (isinstance(shift, (int, float, np.number))):
-            raise ValueError("Shift must be a numeric value.")
-        if not (isinstance(scale, (int, float, np.number)) and scale > 0):
-            raise ValueError("Scale must be a positive numeric value.")
+        Returns
+        -------
+        new_dist : UniformDistribution
+            Translated and scaled uniform distribution.
+        """
+        if not isinstance(shift, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'shift' must be a numeric value.")
+        shift = np.float64(shift)
         if not np.isfinite(shift):
-            raise ValueError("Shift must be a finite value.")
-        if not np.isfinite(scale):
-            raise ValueError("Scale must be a finite value.")
+            raise ValueError("Parameter 'shift' must be a finite value.")
 
-        new_loc = scale * self.loc + shift
-        new_scale = self.scale * scale
-        new_a = new_loc
-        new_b = new_loc + new_scale
+        if not isinstance(scale, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'scale' must be a numeric value.")
+        scale = np.float64(scale)
+        if not np.isfinite(scale) or scale <= 0:
+            raise ValueError("Parameter 'scale' must be a finite positive value.")
 
-        new_dist = UniformDistribution(new_a, new_b)
-        return new_dist
+        new_a = scale * self.loc + shift
+        new_b = new_a + self.scale * scale
 
-    def get_shift(self):
-        """ Return the shift of the uniform distribution from the (0, 1) base form.
+        return UniformDistribution(a=new_a, b=new_b)
+
+    def get_shift(self) -> np.float64:
+        """ 
+        Return the starting point of the interval.
+
+        Returns
+        -------
+        shift : np.float64
+            Starting point of the interval.
+        """
+        return self.a
+
+    def get_scale(self) -> np.float64:
+        """ 
+        Return the length of the interval.
+
+        Returns
+        -------
+        scale : np.float64
+            Length of the interval.
+        """
+        return self.scale
+
+    def fix_moments(
+        self,
+        mean: float = 0.5,
+        var: float = 1/12,
+    ) -> "UniformDistribution":
+        """
+        Fix the uniform distribution to have specified mean and variance.
+        
+        Parameters
+        ----------
+        mean : float, default is 0.5
+            Desired mean of the distribution.
+        var : float, default is 1/12
+            Desired positive variance of the distribution.
             
-            Returns
-            -------
-            shift : float
-                Shift of the uniform distribution."""
-
-        shift = self.loc + self.scale / 2 
-        return shift
-
-    def get_scale(self):
-        """ Return the scale of the uniform distribution, i.e., the width of the distribution.
-
-            Returns
-            -------
-            scale : float
-                Scale of the uniform distribution."""
-
-        scale = self.scale
-        return scale
-
-    def fix_moments(self, mean=0.5, var=1/12):
-        """ Fix the uniform distribution to have specified mean and variance.
-        
-            Parameters
-            ----------
-            mean : float, default: 0.5
-                Desired mean of the distribution.
-                
-            var : float, default: 1/12
-                Desired positive variance of the distribution.
-                
-            Returns
-            -------
-            new_dist : UniformDistribution
-                Translated and scaled uniform distribution with specified moments."""
-
-        if not (isinstance(mean, (int, float, np.number))):
-            raise ValueError("Mean must be a numeric value.")
-        if not (isinstance(var, (int, float, np.number)) and var > 0):
-            raise ValueError("Variance must be a positive numeric value.")
+        Returns
+        -------
+        new_dist : UniformDistribution
+            Uniform distribution with specified mean and variance.
+        """
+        if not isinstance(mean, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'mean' must be a numeric value.")
+        mean = np.float64(mean)
         if not np.isfinite(mean):
-            raise ValueError("Mean must be a finite value.")
-        if not np.isfinite(var):
-            raise ValueError("Variance must be a finite value.")
-
-        a = mean - np.sqrt(3 * var)
-        b = mean + np.sqrt(3 * var)
-        new_dist = UniformDistribution(a, b)
-        return new_dist
-
-    def gpc_dist(self):
-        """ Return the GPC germ distribution for the uniform distribution.
-
-            Returns
-            -------
-            germ_dist : UniformDistribution
-                GPC germ distribution."""
+            raise ValueError("Parameter 'mean' must be a finite value.")
         
-        germ_dist = UniformDistribution(-1, 1)
-        return germ_dist
+        if not isinstance(var, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'var' must be a numeric value.")
+        var = np.float64(var)
+        if not np.isfinite(var) or var <= 0:
+            raise ValueError("Parameter 'var' must be a finite positive value.")
 
-    def gpc_polysys(self, orthonormal=True):
-        """ Return the GPC polynomial system for the uniform distribution.
+        new_a = mean - np.sqrt(3 * var)
+        new_b = mean + np.sqrt(3 * var)
+        return UniformDistribution(a=new_a, b=new_b)
+    
+    def gpc_dist(self) -> "UniformDistribution":
+        """ 
+        Return the GPC germ distribution for the uniform distribution.
 
-            Returns
-            -------
-            polysys : PolynomialSystem object
-                GPC polynomial system for the uniform distribution."""
+        Returns
+        -------
+        germ_dist : UniformDistribution
+            GPC germ distribution.
+        """
+        return UniformDistribution(a=-1, b=1)
+
+    def gpc_polysys(self, orthonormal: bool = False) -> "LegendrePolynomials":
+        """ 
+        Return the GPC polynomial system for the uniform distribution.
+
+        Parameters
+        ----------
+        orthonormal : bool, default is False
+            Whether to return an orthonormal polynomial system.
+
+        Returns
+        -------
+        polysys : LegendrePolynomials
+            GPC polynomial system for the uniform distribution.
+
+        Raises
+        ------
+        ValueError
+            If no polynomial system exists for the current distribution.
+        """
+        if not isinstance(orthonormal, (bool, np.bool_)):
+            raise TypeError("Parameter 'orthonormal' must be a boolean value.")
+        
         if self.a == -1 and self.b == 1:
             from ..polysys import LegendrePolynomials
 
             return LegendrePolynomials(orthonormal=orthonormal)
         else: 
-            raise Exception(f"No polynomial system for this distribution ({self})") 
+            raise ValueError(f"No polynomial system for this distribution ({self})") 
 
-    def convert_to(self, from_unit, to_unit):
-        """ Convert the distribution parameters to a different unit.
+    def convert_to(
+        self,
+        from_unit: str,
+        to_unit: str
+    ) -> None:
+        """ 
+        Convert the distribution parameters from one unit to another in place.
 
-            Parameters
-            ----------
-            from_unit : str
-                Source unit.
+        Parameters
+        ----------
+        from_unit : str
+            Current unit of the distribution parameters. (e.g., 'm', 'cm', 'inch')
+        to_unit : str
+            Target unit of the distribution parameters.
 
-            to_unit : str
-                Target unit.
-
-            Returns
-            -------
-            report : str
-                Description of the conversion.
-
-            Raises
-            ------
-            pint.DimensionalityError
-                If the source and target units are incompatible."""
-
+        Raises
+        ------
+        pint.DimensionalityError
+            If the source and target units are incompatible.
+        """
         ureg = pint.UnitRegistry()
         self.a = ureg.Quantity(self.a, from_unit).to(to_unit).magnitude
         self.b = ureg.Quantity(self.b, from_unit).to(to_unit).magnitude
 
-        self.loc = self.a
         self.scale = self.b - self.a
-        
-        report = f"Converted from {from_unit} to {to_unit}."
-        return report
 
-    def copy(self):
-        """ Create a deep copy of the UniformDistribution.
+    def copy(self) -> "UniformDistribution":
+        """ 
+        Create a deep copy of the UniformDistribution.
 
-            Returns
-            -------
-            UniformDistribution
-                A new UniformDistribution instance with the same attributes as the current UniformDistribution."""
-
+        Returns
+        -------
+        copy_dist : UniformDistribution
+            A new UniformDistribution instance with the same attributes as the current UniformDistribution.
+        """
         return UniformDistribution(a=self.a, b=self.b)

@@ -90,9 +90,9 @@ class ArcsineDistribution(Distribution):
 
         Returns
         -------
-        params : dict
-            Distribution parameters {"scale": scale, "loc": loc}, where scale is the length of the interval, 
-            and loc is the starting point of the interval.
+        params : dict[str, np.float64]
+            Distribution parameters {'scale': scale, 'loc': loc}, where 'scale' is the length of the interval, 
+            and 'loc' is the starting point of the interval.
         """
         return {
             "scale": self.scale,
@@ -106,7 +106,7 @@ class ArcsineDistribution(Distribution):
         Parameters
         ----------
         x : ArrayLike
-            Points at which to evaluate the pdf.
+            Points at which to evaluate the PDF.
             
         Returns
         -------
@@ -132,7 +132,7 @@ class ArcsineDistribution(Distribution):
         Parameters
         ----------
         x : ArrayLike
-            Points at which to evaluate the cdf.
+            Points at which to evaluate the CDF.
             
         Returns
         -------
@@ -153,7 +153,7 @@ class ArcsineDistribution(Distribution):
 
     def ppf(self, y: ArrayLike) -> NDArray[np.float64]:
         """ 
-        Return the percentage point function (inverse of cdf) of the arcsine distribution, evaluated at y.
+        Return the percentage point function (inverse of CDF) of the arcsine distribution, evaluated at y.
         
         Parameters
         ----------
@@ -163,7 +163,7 @@ class ArcsineDistribution(Distribution):
         Returns
         -------
         x : NDArray[np.float64]
-            PPF values evaluated at y.
+            Percentage point function values evaluated at y.
         """
         if np.isscalar(y):
             y = [y]
@@ -294,11 +294,9 @@ class ArcsineDistribution(Distribution):
         if not isinstance(scale, (int, float, np.integer, np.floating)):
             raise TypeError("Parameter 'scale' must be a numeric value.")
         scale = np.float64(scale)
-        if not np.isfinite(scale):
-            raise ValueError("Parameter 'scale' must be a finite value.")
-        if scale <= 0:
-            raise ValueError("Parameter 'scale' must be a positive value.")
-
+        if not np.isfinite(scale) or scale <= 0:
+            raise ValueError("Parameter 'scale' must be a finite positive value.")
+    
         new_loc = scale * self.loc + shift
         new_scale = self.scale * scale
 
@@ -306,30 +304,30 @@ class ArcsineDistribution(Distribution):
 
     def get_shift(self) -> np.float64:
         """ 
-        Return the shift of the arcsine distribution, i.e., the location parameter.
+        Return the starting point of the interval.
 
         Returns
         -------
         shift : np.float64
-            Shift of the arcsine distribution.
+            Starting point of the interval.
         """
         return self.loc
 
     def get_scale(self) -> np.float64:
         """ 
-        Return the scale of the arcsine distribution, i.e., length of the interval.
+        Return the length of the interval.
 
         Returns
         -------
         scale : np.float64
-            Scale of the arcsine distribution.
+            Length of the interval.
         """
         return self.scale
 
     def fix_moments(
         self,
         mean: float = 0.5,
-        var: float = 0.125
+        var: float = 0.125,
     ) -> "ArcsineDistribution":
         """
         Fix the arcsine distribution to have specified mean and variance.
@@ -344,7 +342,7 @@ class ArcsineDistribution(Distribution):
         Returns
         -------
         new_dist : ArcsineDistribution
-            Translated and scaled arcsine distribution with specified moments.
+            Arcsine distribution with specified mean and variance.
         """
         if not isinstance(mean, (int, float, np.integer, np.floating)):
             raise TypeError("Parameter 'mean' must be a numeric value.")
@@ -435,7 +433,7 @@ class ArcsineDistribution(Distribution):
 
         Returns
         -------
-        ArcsineDistribution
+        copy_dist : ArcsineDistribution
             A new ArcsineDistribution instance with the same attributes as the current ArcsineDistribution.
         """
         return ArcsineDistribution(scale=self.scale, loc=self.loc)
