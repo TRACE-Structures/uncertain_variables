@@ -1,295 +1,384 @@
-""" Represent a set of simulation variables with associated probability distributions and units. """
+from typing import Literal
+from collections.abc import Callable, Iterable, Iterator
 
 import numpy as np
-from collections.abc import Sequence
+from numpy.typing import ArrayLike, NDArray
+from SALib.sample import sobol 
 
 from .variable import Variable
 
-from SALib.sample import sobol 
 
 class VariableSet():
-    """ VariableSet class for managing a set of simulation variables.
+    """ 
+    Set of random variables for uncertainty quantification.
         
-        Attributes
-        ----------
-        variables : dict
-            Dictionary of variable names and their corresponding Variable objects."""
+    Attributes
+    ----------
+    variables : Iterable[Variable] or None, default is None
+        Iterable of Variable objects to initialize the VariableSet with.
+    """
         
-    def __init__(self, variables=None):
-        """ Initialize an empty VariableSet.
-
-            Parameters
-            ----------
-            variables : list of Variable, optional
-                List of Variable objects to initialize the VariableSet with. Default is None.
+    def __init__(self, variables: Iterable[Variable] | None = None) -> None:
         """
+        Initialize a VariableSet object.
+        """
+        if variables is not None and not isinstance(variables, Iterable):
+            raise TypeError("Parameter 'variables' must be an iterable of Variable objects.")
+        
+        if variables is not None:
+            variables = list(variables)
+            for variable in variables:
+                if not isinstance(variable, Variable):
+                    raise TypeError("All elements in 'variables' must be instances of Variable.")
 
         self.variables = {}
         if variables is not None:
             for variable in variables:
                 self.add(variable)
 
-    def __repr__(self):
-        """ Returns the string representation of the VariableSet object.
+    def __repr__(self) -> str:
+        """
+        Returns the string representation of the VariableSet object.
         
-            Returns
-            -------
-            repr_string : str
-                String representation of the VariableSet object."""
+        Returns
+        -------
+        repr_string : str
+            String representation of the VariableSet object.
+        """
+        return f"VariableSet(variables={list(self.get_variable_names())})"
 
-        repr_str = f"VariableSet(variables={list(self.get_variable_names())})"
-        return repr_str
+    def __eq__(self, other: "VariableSet") -> bool:
+        """
+        Check if two VariableSet objects are equal.
 
-    def __eq__(self, other):
-        """ Check if two VariableSet objects are equal.
+        Parameters
+        ----------
+        other : VariableSet
+            Another VariableSet object to compare with.
 
-            Parameters
-            ----------
-            other : VariableSet
-                The other VariableSet object to compare with.
-
-            Returns
-            -------
-            is_equal : bool
-                True if the VariableSet objects are equal, False otherwise."""
-
+        Returns
+        -------
+        is_equal : bool
+            True if the two VariableSet objects are equal, False otherwise.
+        """
         if not isinstance(other, VariableSet):
             return False
+        
         return self.variables == other.variables
 
-    def __len__(self):
-        """ Returns the number of variables in the VariableSet.
+    def __len__(self) -> int:
+        """
+        Returns the number of variables in the VariableSet.
 
-            Returns
-            -------
-            num_variables : int
-                The number of variables in the VariableSet."""
+        Returns
+        -------
+        num_variables : int
+            The number of variables in the VariableSet.
+        """
+        return len(self.variables)
 
-        num_variables = len(self.variables)
-        return num_variables
+    def __contains__(self, variable: Variable) -> bool:
+        """
+        Check if a variable with the given name exists in the VariableSet.
 
-    def __contains__(self, variable):
-        """ Check if a variable with the given name exists in the VariableSet.
+        Parameters
+        ----------
+        variable : Variable
+            The Variable object to check for existence.
 
-            Parameters
-            ----------
-            variable : Variable
-                The Variable object to check for existence.
-
-            Returns
-            -------
-            exists : bool
-                True if the variable exists in the VariableSet, False otherwise."""
-
+        Returns
+        -------
+        exists : bool
+            True if the variable exists in the VariableSet, False otherwise.
+        """
         if not isinstance(variable, Variable):
-            raise TypeError("variable must be an instance of Variable")
+            raise TypeError("Parameter 'variable' must be an instance of Variable.")
 
-        exists = self.variables.get(variable.name) == variable
-        return exists
+        return self.variables.get(variable.name) == variable
 
-    def __iter__(self):
-        """ Returns an iterator over the variable names in the VariableSet.
+    def __iter__(self) -> Iterator[Variable]:
+        """
+        Returns an iterator over the variables in the VariableSet.
 
-            Returns
-            -------
-            iterator : iterator
-                An iterator over the variable names in the VariableSet."""
+        Returns
+        -------
+        iterator : iterator
+            An iterator over the variables in the VariableSet.
+        """
+        return iter(self.variables.values())
 
-        iterator = iter(self.variables.values())
-        return iterator
+    def add(self, variable: Variable) -> None:
+        """ 
+        Add a new Variable to the VariableSet.
 
-    def add(self, variable):
-        """ Add a new Variable to the VariableSet.
-
-            Parameters
-            ----------
-            variable : Variable 
-                The Variable object to be added to the VariableSet."""
-
+        Parameters
+        ----------
+        variable : Variable 
+            The Variable object to be added to the VariableSet.
+        """
         if not isinstance(variable, Variable):
-            raise TypeError("variable must be an instance of Variable")
+            raise TypeError("Parameter 'variable' must be an instance of Variable.")
+        
         if variable.name in self.variables:
             raise KeyError(f"Variable name {variable.name} already exists in VariableSet. Try to rename the variable before adding it.")
 
         self.variables[variable.name] = variable
 
-    def remove(self, variable_name):
-        """ Remove a variable by name.
+    def remove(self, variable_name: str) -> None:
+        """
+        Remove a variable by name.
 
-            Parameters
-            ----------
-            variable_name : str
-                The name of the variable to be removed from the VariableSet."""
-        
+        Parameters
+        ----------
+        variable_name : str
+            The name of the variable to be removed from the VariableSet.
+        """
         if variable_name not in self.variables:
             raise KeyError(f"Variable name {variable_name} not found in VariableSet")
 
         del self.variables[variable_name]
 
-    def update(self, variables):
-        """ Add or replace variables from another VariableSet or dictionary.
+    def update(self, variables: Variable | "VariableSet" | Iterable[Variable]) -> None:
+        """ 
+        Add or replace variables from another VariableSet or dictionary.
 
-            Parameters
-            ----------
-            variables : Variable, VariableSet or dict
-                The source of variables to add or replace in the current VariableSet.
-                If a dictionary is provided, the keys should be variable names and the values should be Variable objects."""
-
+        Parameters
+        ----------
+        variables : Variable, VariableSet or Iterable[Variable]
+            The source of variables to add or replace in the current VariableSet by name.
+        """
         if isinstance(variables, Variable):
-            updates = {variables.name: variables}
+            self.variables[variables.name] = variables
         elif isinstance(variables, VariableSet):
-            updates = {
-                variable.name: variable
-                for variable in variables.variables.values()
-            }
-        elif isinstance(variables, dict):
-            updates = {}
-            for name, variable in variables.items():
-                if not isinstance(variable, Variable) or not isinstance(name, str):
-                    raise TypeError("All keys must be strings and all values in the dictionary must be instances of Variable")
-                updates[variable.name] = variable
+            for variable in variables:
+                self.variables[variable.name] = variable
+        elif isinstance(variables, Iterable):
+            for variable in variables:
+                if not isinstance(variable, Variable):
+                    raise TypeError("All elements in the parameter 'variables' sequence must be instances of Variable.")
+                self.variables[variable.name] = variable
         else:
-            raise TypeError("variables must be an instance of Variable, VariableSet or a dictionary")
+            raise TypeError("Parameter 'variables' must be an instance of Variable, VariableSet or Iterable[Variable].")
+    
+    def filter(self, condition: Callable) -> "VariableSet":
+        """ 
+        Create a new VariableSet containing only the variables that satisfy the given condition.
 
-        self.variables.update(updates)
+        Parameters
+        ----------
+        condition: Callable
+            A function that takes a variable as input and returns True if the variable should be included.
+            
+        Returns
+        -------
+        new_varset: VariableSet
+            New VariableSet containing only the variables that satisfy the condition.
+        """
+        new_variables = {}
+        for name, variable in self.variables.items():
+            if condition(variable):
+                new_variables[name] = variable.copy()
+                
+        return VariableSet(variables=new_variables.values())
 
-    def rename(self, old_names, new_names):
-        """ Rename a variable or variables in the VariableSet.
+    def select(self, variables: Iterable[str | int], by: str = "name") -> "VariableSet":
+        """
+        Create a new VariableSet containing only the specified variables.
 
-            Parameters
-            ----------
-            old_names : str or list of str
-                The current name(s) of the variable(s) to be renamed.
-            new_names : str or list of str
-                The new name(s) for the variable(s).
+        Parameters
+        ----------
+        variables: Iterable[str | int]
+            List of variable names or indices to include in the new VariableSet.
+        by: str, Literal["name", "index"], default is "name"
+            Specify whether to select by "name" or "index". Default is "name".
+            
+        Returns
+        -------
+        new_variable_set: VariableSet
+            New VariableSet containing only the specified variables.
+        """
+        if not isinstance(variables, Iterable):
+            raise TypeError("Parameter 'variables' must be an iterable.")
+        variables = list(variables)
+        
+        if by not in ("name", "index"):
+            raise ValueError("Parameter 'by' must be either 'name' or 'index'.")
 
-            Raises
-            ------
-            KeyError
-                If the variable with old_name is not found in the VariableSet.
-            ValueError
-                If a variable with new_name already exists in the VariableSet."""
+        if by == "name":
+            if not all(isinstance(v, str) for v in variables):
+                raise TypeError("All elements of the parameter 'variables' must be strings when selecting by name.")
+            if not all(v in self.variables for v in variables):
+                missing = [v for v in variables if v not in self.variables]
+                raise KeyError(f"Variables not found in VariableSet: {missing}.")
+            names = variables
 
-        if isinstance(old_names, str):
-            old_names = [old_names]
-        if isinstance(new_names, str):
-            new_names = [new_names]
+        elif by == "index":
+            if not all(isinstance(v, (int, np.integer)) for v in variables):
+                raise TypeError("All elements of the parameter 'variables' must be integers when selecting by index.")
+            if not all(0 <= v < len(self.variables) for v in variables):
+                out_of_range = [v for v in variables if v < 0 or v >= len(self.variables)]
+                raise IndexError(f"Indices out of range: {out_of_range}.")
+            names = [list(self.variables.keys())[v] for v in variables]
+            
+        new_variables = {}
+        for name in names:
+            new_variables[name] = self.variables[name].copy()
 
-        if len(old_names) != len(new_names):
-            raise ValueError("old_names and new_names must have the same length")
-        if len(set(old_names)) != len(old_names):
-            raise ValueError("old_names must not contain duplicates")
-        if len(set(new_names)) != len(new_names):
-            raise ValueError("new_names must not contain duplicates")
+        return VariableSet(variables=new_variables.values())
 
-        for old_name, new_name in zip(old_names, new_names):
+    def without(self, variables: Iterable[str | int], by: str = "name") -> "VariableSet":
+        """
+        Create a new VariableSet excluding the specified variables.
+
+        Parameters
+        ----------
+        variables: Iterable[str | int]
+            List of variable names or indices to exclude from the new VariableSet.
+        by: str, Literal["name", "index"], default is "name"
+            Specify whether to exclude by "name" or "index". Default is "name".
+            
+        Returns
+        -------
+        new_variable_set: VariableSet
+            New VariableSet excluding the specified variables.
+        """
+        if not isinstance(variables, Iterable):
+            raise TypeError("Parameter 'variables' must be an iterable.")
+        variables = list(variables)
+
+        if by not in ("name", "index"):
+            raise ValueError("Parameter 'by' must be either 'name' or 'index'.")
+
+        if by == "name":
+            if not all(isinstance(v, str) for v in variables):
+                raise TypeError("All elements of the parameter 'variables' must be strings when selecting by name.")
+            if not all(v in self.variables for v in variables):
+                missing = [v for v in variables if v not in self.variables]
+                raise KeyError(f"Variables not found in VariableSet: {missing}.")
+            names = [name for name in self.variables if name not in variables]
+
+        if by == "index":
+            if not all(isinstance(v, (int, np.integer)) for v in variables):
+                raise TypeError("All elements of the parameter 'variables' must be integers when selecting by index.")
+            if not all(0 <= v < len(self.variables) for v in variables):
+                out_of_range = [v for v in variables if v < 0 or v >= len(self.variables)]
+                raise IndexError(f"Indices out of range: {out_of_range}.")
+            names = [name for i, name in enumerate(self.variables) if i not in variables]
+
+        new_variables = {}
+        for name in names:
+            new_variables[name] = self.variables[name].copy()
+
+        return VariableSet(variables=new_variables.values())
+
+    def rename(self, name_dict: dict[str, str]) -> None:
+        """ 
+        Rename a variable or variables in the VariableSet.
+    
+        Parameters
+        ----------
+        name_dict : dict[str, str]
+            A dictionary mapping current variable names (keys) to new variable names (values).
+
+        Raises
+        ------
+        KeyError
+            If the variable with old_name is not found in the VariableSet.
+        ValueError
+            If a variable with new_name already exists in the VariableSet.
+        """
+        for old_name, new_name in name_dict.items():
             if old_name not in self.variables:
-                raise KeyError(f"Variable name {old_name} not found in VariableSet")
+                raise KeyError(f"Variable name {old_name} not found in VariableSet.")
             if new_name in self.variables:
-                raise ValueError(f"Variable name {new_name} already exists in VariableSet")
+                raise ValueError(f"Variable name {new_name} already exists in VariableSet.")
 
-        for old_name, new_name in zip(old_names, new_names):
+        for old_name, new_name in name_dict.items():
             var = self.variables.pop(old_name)
             var.rename(new_name)
             self.variables[new_name] = var
 
-    def copy(self):
-        """ Create a deep copy of the VariableSet.
-
-            Returns
-            -------
-            VariableSet
-                A new VariableSet instance with copies of all variables in the current VariableSet."""
-
-        new_vs = VariableSet()
-        for var in self.variables.values():
-            new_vs.add(variable=var.copy())
-        return new_vs
-
-    def get_variable_names(self):
-        """ Get the names of all variables in the VariableSet.
+    def get_variable_names(self) -> list[str]:
+        """
+        Get the names of Variables in the VariableSet.
         
-            Returns
-            -------
-            variable_names: array_like
-                An array of variable names in the VariableSet."""
+        Returns
+        -------
+        variable_names: list[str]
+            An array of variable names in the VariableSet.
+        """
+        return list(self.variables.keys())
 
-        variable_names = list(self.variables.keys())
-        return variable_names
-
-    def get_variables(self):
-        """ Get the dictionary of variables in the VariableSet.
+    def get_variables(self) -> dict[str, Variable]:
+        """
+        Get the Variables in the VariableSet.
         
-            Returns
-            -------
-            variables: dict
-                Dictionary of variable names and their corresponding Variable objects."""
-        
-        variables = self.variables
-        return variables
+        Returns
+        -------
+        variables: dict[str, Variable]
+            Dictionary of variable names and their corresponding Variable objects.
+        """
+        return self.variables.copy()
 
-    # def num_variables(self):
-    def get_num_variables(self):
-        """ Get the number of variables in the VariableSet.
-        
-            Returns
-            -------
-            num_variables: int
-                Number of variables in the VariableSet."""
-        
-        num_variables = len(self)
-        return num_variables
+    def get_dist_types(self) -> dict[str, str]:
+        """ 
+        Get the distribution types for all variables in the VariableSet.
 
-    def get_dist_types(self):
-        """ Get the distribution types for all variables in the VariableSet.
+        Returns
+        -------
+        dist_types: dict[str, str]
+            A dictionary of distribution types for each variable in the VariableSet,
+            where keys are variable names and values are distribution types.
+        """
+        return {name: var.get_dist_type() for name, var in self.variables.items()}
 
-            Returns
-            -------
-            dist_types: dict
-                A dictionary of distribution types for each variable in the VariableSet, where keys are variable names and values are distribution types."""
+    def get_dist_params(self) -> dict[str, dict]:
+        """
+        Get the distribution parameters for the variables in the VariableSet.
 
-        dist_types = {name: var.get_dist_type() for name, var in self.variables.items()}
-        return dist_types
+        Returns
+        -------
+        dist_params: dict[str, dict]
+            A dictionary of distribution parameters for each variable in the VariableSet,
+            where keys are variable names and values are dictionaries of distribution parameters.
+        """
+        return {name: var.get_dist_params() for name, var in self.variables.items()}
 
-    def get_dist_params(self):
-        """ Get the distribution parameters for all variables in the VariableSet.
+    def pdf(self, x: ArrayLike, marginal: bool = False) -> NDArray[np.float64]:
+        """
+        Return the probability density function of all variables in the VariableSet, evaluated at x,
+        assuming that the variables are independent.
 
-            Returns
-            -------
-            dist_params: dict
-                A dictionary of distribution parameters for each variable in the VariableSet, where keys are variable names and values are distribution parameters."""
+        Parameters
+        ----------
+        x : ArrayLike
+            Points at which to evaluate the PDFs of the variables, with shape (num_variables, num_points).
+        marginal : bool, default is False
+            If True, return the marginal PDFs for each variable, otherwise return the joint PDF.
 
-        dist_params = {name: var.get_dist_params() for name, var in self.variables.items()}
-        return dist_params
+        Returns
+        -------
+        y : NDArray[np.float64]
+            Array of PDF values at the given points.
+            Shape is (1, num_points) if marginal is False, otherwise (num_variables, num_points).
+        """
+        if not isinstance(marginal, (bool, np.bool_)):
+            raise ValueError("Parameter 'marginal' must be a boolean.")
 
-    def pdf(self, x, marginal=False):
-        """ Return the joint probability density function values for all variables in the VariableSet at given points, 
-            assuming that the variables are independent.
+        if np.isscalar(x):
+            x = [[x]]
+        x = np.asarray(x)
 
-            Parameters
-            ----------
-            x : numpy.ndarray
-                Array of points at which to evaluate the pdf. Shape should be (m, n) where m is the number of variables
-                and n is the number of points.
-            marginal : bool
-                If True, return the marginal pdfs for each variable. Default is False.
-
-            Returns
-            -------
-            y : numpy.ndarray
-                Array of PDF values at the given points. Shape is (1, n) if marginal is False, otherwise (m, n)."""
-
-        if not isinstance(x, np.ndarray):
-            raise ValueError("x must be a numpy.ndarray")
         if x.ndim != 2:
-            raise ValueError("x must have shape (num_variables, num_points)")
-        if not isinstance(marginal, bool):
-            raise ValueError("marginal must be a boolean")
+            raise ValueError("Input points 'x' must have shape (num_variables, num_points).")
+        if x.dtype.kind not in "iuf":
+            raise ValueError("Input points 'x' must contain real numbers.")
 
-        m = len(self)
-        n = x.shape[1]
-        if not x.shape[0] == m:
-            raise ValueError("x must have shape (num_variables, num_points)")
+        x = x.astype(np.float64, copy=False)
+
+        m, n = x.shape
+        if m != len(self.variables):
+            raise ValueError("Input points 'x' must have shape (num_variables, num_points).")
 
         variables = self.variables
         if marginal:
@@ -302,34 +391,41 @@ class VariableSet():
                 y = y * dist.pdf(x[i])
         return y
 
-    def logpdf(self, x, marginal=False):
-        """ Return the log joint probability density function values for all variables in the VariableSet at given points,
-            assuming that the variables are independent.
+    def logpdf(self, x: ArrayLike, marginal: bool = False) -> NDArray[np.float64]:
+        """
+        Return the log probability density function of all variables in the VariableSet, evaluated at x,
+        assuming that the variables are independent.
 
-            Parameters
-            ----------
-            x : numpy.ndarray
-                Array of points at which to evaluate the logpdf. Shape should be (m, n) where m is the number of variables
-                and n is the number of points.
-            marginal : bool
-                If True, return the marginal logpdf for each variable. If False, return the joint logpdf. Default is False.
+        Parameters
+        ----------
+        x : ArrayLike
+            Points at which to evaluate the PDFs of the variables, with shape (num_variables, num_points).
+        marginal : bool, default is False
+            If True, return the marginal logpdf for each variable, otherwise return the joint log PDF.
 
-            Returns
-            -------
-            y : numpy.ndarray
-                Array of log PDF values at the given points. Shape is (1, n) if marginal is False, otherwise (m, n)."""
+        Returns
+        -------
+        y : NDArray[np.float64]
+            Array of log PDF values at the given points.
+            Shape is (1, num_points) if marginal is False, otherwise (num_variables, num_points).
+        """
+        if not isinstance(marginal, (bool, np.bool_)):
+            raise ValueError("Parameter 'marginal' must be a boolean.")
 
-        if not isinstance(x, np.ndarray):
-            raise ValueError("x must be a numpy.ndarray")
+        if np.isscalar(x):
+            x = [[x]]
+        x = np.asarray(x)
+
         if x.ndim != 2:
-            raise ValueError("x must have shape (num_variables, num_points)")
-        if not isinstance(marginal, bool):
-            raise ValueError("marginal must be a boolean")
+            raise ValueError("Input points 'x' must have shape (num_variables, num_points).")
+        if x.dtype.kind not in "iuf":
+            raise ValueError("Input points 'x' must contain real numbers.")
 
-        m = len(self)
-        n = x.shape[1]
-        if not x.shape[0] == m:
-            raise ValueError("x must have shape (num_variables, num_points)")
+        x = x.astype(np.float64, copy=False)
+
+        m, n = x.shape
+        if m != len(self.variables):
+            raise ValueError("Input points 'x' must have shape (num_variables, num_points).")
 
         variables = self.variables
         if marginal:
@@ -342,34 +438,41 @@ class VariableSet():
                 y[0, :] += variable.logpdf(x[i])
         return y
 
-    def cdf(self, x, marginal=False):
-        """ Return the joint cumulative distribution function values for all variables in the VariableSet at given points,
-            assuming that the variables are independent.
+    def cdf(self, x: ArrayLike, marginal: bool = False) -> NDArray[np.float64]:
+        """
+        Return the cumulative distribution function of all variables in the VariableSet, evaluated at x,
+        assuming that the variables are independent.
 
-            Parameters
-            ----------
-            x : numpy.ndarray
-                Array of points at which to evaluate the logpdf. Shape should be (m, n) where m is the number of variables
-                and n is the number of points.
-            marginal : bool
-                If True, return the marginal logpdf for each variable. If False, return the joint logpdf. Default is False.
+        Parameters
+        ----------
+        x : ArrayLike
+            Points at which to evaluate the CDFs of the variables, with shape (num_variables, num_points).
+        marginal : bool, default is False
+            If True, return the marginal CDF for each variable, otherwise return the joint CDF.
 
-            Returns
-            -------
-            y : numpy.ndarray
-                Array of CDF values at the given points. Shape is (1, n) if marginal is False, otherwise (m, n)."""
+        Returns
+        -------
+        y : NDArray[np.float64]
+            Array of CDF values at the given points.
+            Shape is (1, num_points) if marginal is False, otherwise (num_variables, num_points).
+        """
+        if not isinstance(marginal, (bool, np.bool_)):
+            raise ValueError("Parameter 'marginal' must be a boolean.")
 
-        if not isinstance(x, np.ndarray):
-            raise ValueError("x must be a numpy.ndarray")
+        if np.isscalar(x):
+            x = [[x]]
+        x = np.asarray(x)
+
         if x.ndim != 2:
-            raise ValueError("x must have shape (num_variables, num_points)")
-        if not isinstance(marginal, bool):
-            raise ValueError("marginal must be a boolean")
+            raise ValueError("Input points 'x' must have shape (num_variables, num_points).")
+        if x.dtype.kind not in "iuf":
+            raise ValueError("Input points 'x' must contain real numbers.")
 
-        m = len(self)
-        n = x.shape[1]
-        if not x.shape[0] == m:
-            raise ValueError("x must have shape (num_variables, num_points)")
+        x = x.astype(np.float64, copy=False)
+
+        m, n = x.shape
+        if m != len(self.variables):
+            raise ValueError("Input points 'x' must have shape (num_variables, num_points).")
 
         variables = self.variables
         if marginal:
@@ -383,168 +486,133 @@ class VariableSet():
                 y = y * dist.cdf(x[i])
         return y
 
-    def ppf(self, y):
-        """ Return the percentage point function (inverse of CDF) of all variables in the VariableSet at given probabilities,
-            assuming that the variables are independent.
+    def ppf(self, y: ArrayLike) -> NDArray[np.float64]:
+        """
+        Return the percentage point function (inverse of CDF) of all variables in the VariableSet at given probabilities
 
-            Parameters
-            ----------
-            y : numpy.ndarray
-                Array of probabilities at which to evaluate the PPF. Shape should be (m, n) where m is the number of variables
-                and n is the number of points.
+        Parameters
+        ----------
+        y : ArrayLike
+            Array of probabilities at which to evaluate the PPF. Shape should be (num_variables, num_points).
 
-            Returns
-            -------
-            x : numpy.ndarray
-                Array of PPF values at the given probabilities.
-                Shape should be (m, n) where m is the number of variables and n is the number of points."""
-        if not isinstance(y, np.ndarray):
-            raise ValueError("y must be a numpy.ndarray")
+        Returns
+        -------
+        x : NDArray[np.float64]
+            Array of PPF values at the given probabilities. Shape is (num_variables, num_points).
+        """
+        if np.isscalar(y):
+            y = [[y]]
+        y = np.asarray(y)
+
         if y.ndim != 2:
-            raise ValueError("y must have shape (num_variables, num_points)")
+            raise ValueError("Input probabilities 'y' must have shape (num_variables, num_points).")
+        if y.dtype.kind not in "iuf":
+            raise ValueError("Input probabilities 'y' must contain real numbers.")
 
-        m = len(self)
-        n = y.shape[1]
-        if not y.shape[0] == m:
-            raise ValueError("y must have shape (num_variables, num_points)")
+        y = y.astype(np.float64, copy=False)
+
+        m, n = y.shape
+        if m != len(self.variables):
+            raise ValueError("Input probabilities 'y' must have shape (num_variables, num_points).")
 
         x = np.empty((m, n))
         for i, variable in enumerate(self.variables.values()):
             x[i, :] = variable.ppf(y[i])
         return x
 
-    def mean(self):
-        """ Return the mean values of all variables in the VariableSet.
+    def mean(self) -> dict[str, np.float64]:
+        """
+        Return the mean values of all variables in the VariableSet.
 
-            Returns
-            -------
-            means : dict
-                Dictionary of mean values for each variable, where the keys are variable names and the values are the mean values."""
-        means = {name: var.mean() for name, var in self.variables.items()}
-        return means
+        Returns
+        -------
+        means : dict[str, np.float64]
+            Dictionary of mean values for each variable, where the keys are variable names and the values are the mean values.
+        """
+        return {name: var.mean() for name, var in self.variables.items()}
 
-    def var(self):
-        """ Return the variance values of all variables in the VariableSet.
+    def var(self) -> dict[str, np.float64]:
+        """
+        Return the variance values of all variables in the VariableSet.
 
-            Returns
-            -------
-            variances : dict
-                Dictionary of variance values for each variable, where the keys are variable names and the values are the variance values."""
-        variances = {name: var.var() for name, var in self.variables.items()}
-        return variances
+        Returns
+        -------
+        variances : dict[str, np.float64]
+            Dictionary of variance values for each variable, where the keys are variable names and the values are the variance values.
+        """
+        return {name: var.var() for name, var in self.variables.items()}
 
-    def skew(self):
-        """ Return the skewness values of all variables in the VariableSet.
+    def skew(self) -> dict[str, np.float64]:
+        """
+        Return the skewness values of all variables in the VariableSet.
 
-            Returns
-            -------
-            skews : dict
-                Dictionary of skewness values for each variable, where the keys are variable names and the values are the skewness values."""
-        skews = {name: var.skew() for name, var in self.variables.items()}
-        return skews
+        Returns
+        -------
+        skews : dict[str, np.float64]
+            Dictionary of skewness values for each variable, where the keys are variable names and the values are the skewness values.
+        """
+        return {name: var.skew() for name, var in self.variables.items()}
 
-    def kurt(self):
-        """ Return the kurtosis values of all variables in the VariableSet.
+    def kurt(self) -> dict[str, np.float64]:
+        """
+        Return the kurtosis values of all variables in the VariableSet.
 
-            Returns
-            -------
-            kurts : dict
-                Dictionary of kurtosis values for each variable, where the keys are variable names and the values are the kurtosis values."""
-        kurts = {name: var.kurt() for name, var in self.variables.items()}
-        return kurts
+        Returns
+        -------
+        kurts : dict[str, np.float64]
+            Dictionary of kurtosis values for each variable, where the keys are variable names and the values are the kurtosis values.
+        """
+        return {name: var.kurt() for name, var in self.variables.items()}
 
-    def moments(self):
-        """ Return the first four central moments of all variables in the VariableSet.
+    def moments(self) -> dict[str, dict[str, np.float64]]:
+        """
+        Return the moments of the all variables' distributions.
 
-            Returns
-            -------
-            moments : dict
-                Dictionary of moments for each variable, where the keys are variable names and the values are tuples of the first four central moments (mean, variance, skewness, kurtosis)."""
-        moments = {name: var.moments() for name, var in self.variables.items()}
-        return moments
+        Returns
+        -------
+        moments : dict[str, dict[str, np.float64]]
+            Dictionary of moments for each variable, where the keys are variable names and the values are dictionaries containing the first four central moments (mean, variance, skewness, kurtosis).
+        """
+        return {name: var.moments() for name, var in self.variables.items()}
 
-    # def sample(self, n, method='MC', random_seed=None, **kwargs):
-    #     """ Generate samples from the VariableSet using specified sampling method.
-            
-    #         Parameters
-    #         ----------
-    #         n: int
-    #             Number of samples to generate.
-
-    #         method: {'MC', 'QMC_Halton', 'QMC_LHS', 'QMC_Sobol', 'Sobol_saltelli'}, default='MC'
-    #             Sampling method to use. Options: 'MC' (Monte Carlo), 'QMC_Halton' (Quasi-Monte Carlo Halton), 
-    #             'QMC_LHS' (Quasi-Monte Carlo Latin Hypercube), 'QMC_Sobol' (Quasi-Monte Carlo Sobol), 
-    #             'Sobol_saltelli' (Sobol sampling using SALib Saltelli method). Default is 'MC'.
-
-    #         random_seed: int or None
-    #             Random seed for reproducibility. Default is None.
-
-    #         **kwargs:
-    #             Additional keyword arguments for specific sampling methods.
-                
-    #         Returns
-    #         -------
-    #         q_i_k: numpy.ndarray
-    #             Array of shape (n, m) containing the generated samples in parameter space."""               
+    def sample(
+        self,
+        n: int,
+        method: Literal["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"] = "MC", 
+        seed: int | None = None,
+    ) -> NDArray[np.float64]:
+        """
+        Return n samples from all variables' distributions.
         
-    #     m = self.num_variables()
-    #     q_i_k = np.zeros([n, m])
-    #     variables = self.variables
-    #     if method == 'MC':
-    #         np.random.seed(random_seed)
-    #         xi = np.random.rand(n,m)
-    #     # QMC methods
-    #     elif method == 'QMC_Halton':
-    #         gen = Halton(n, seed=random_seed)
-    #         xi = gen.random(m).T
-    #     elif method == 'QMC_LHS':
-    #         sampler = LHS(d=n, seed=random_seed)
-    #         xi = sampler.random(m).T
-    #     elif method == 'QMC_Sobol':
-    #         sampler = Sobol(d=n, seed=random_seed)
-    #         xi = sampler.random(m).T
-    #     elif method == 'Sobol_saltelli':
-    #         problem = {'num_vars': m, 'names': self.variable_names(), 'dists': self.get_dist_types(), 'bounds': self.get_dist_params()}
-    #         xi = saltelli.sample(problem, n)
-    #         return xi
-            
-    #     for i, dist in enumerate(variables.values()):
-    #         q_i_k[:, i] = dist.invcdf(xi[:, i])
-            
-    #     return q_i_k
+        Parameters
+        ----------
+        n : int
+            Number of samples to generate.
+        method : Literal["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"], default is "MC"
+            Sampling methods are "MC" (Monte Carlo), "QMC_Halton" (Halton sequence),
+            "QMC_LHS" (Latin hypercube sampling), and "QMC_Sobol" (Sobol sequence).
+        seed : int or None, default is None
+            Seed for the random number generator.
 
-    def sample(self, n, method="MC", seed=None): 
-        """ Generate random samples from the variable's distribution using the specified sampling method.
+        Returns
+        -------
+        samples : NDArray[np.float64]
+            Generated samples from all variables' distributions
+            Shape of the returned array is (number of variables, n).
+        """
+        if not isinstance(n, (int, np.integer)):
+            raise TypeError("Parameter 'n' (number of samples) must be an integer.")
+        if n <= 0 or not np.isfinite(n):
+            raise ValueError("Parameter 'n' (number of samples) must be a positive finite integer.")
 
-            Parameters
-            ----------
-            n : int
-                Number of samples to generate.
+        if method not in ["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"]:
+            raise ValueError("Invalid sampling method. Method must be one of 'MC', 'QMC_Halton', 'QMC_LHS', 'QMC_Sobol'.")
 
-            method : str, default: "MC"
-                Sampling method to use. Options are "MC" (Monte Carlo), "QMC_Halton" (Quasi-Monte Carlo using Halton sequence),
-                "QMC_LHS" (Quasi-Monte Carlo using Latin Hypercube Sampling), and "QMC_Sobol" (Quasi-Monte Carlo using Sobol sequence).
+        if seed is not None and not isinstance(seed, (int, np.integer)):
+            raise TypeError("Parameter 'seed' must be an integer or None.")
 
-            seed : int or None, default: None
-                Seed for the random number generator.
+        m = len(self.variables)
 
-            Returns
-            -------
-            samples : array_like
-                Generated random samples from the variable."""
-
-        m = len(self)
-        if (
-            isinstance(n, (bool, np.bool_))
-            or not isinstance(n, (int, np.integer))
-            or n <= 0
-        ):
-            raise ValueError("Number of samples must be a positive integer.")
-        if seed is not None and (
-            isinstance(seed, (bool, np.bool_))
-            or not isinstance(seed, (int, np.integer))
-        ):
-            raise ValueError("seed must be an integer or None.")
         samples = np.zeros([m, n])
         seeds = (
             np.random.SeedSequence(seed).generate_state(m)
@@ -555,275 +623,276 @@ class VariableSet():
             samples[i, :] = var.sample(n, method=method, seed=seeds[i])
         return samples
 
-    def sample_saltelli(self, n, calc_second_order=True, scramble=True, seed=None):
-        """ Generate random samples using the Saltelli sampling method.
+    def sample_saltelli(
+        self,
+        n: int,
+        calc_second_order: bool = True,
+        scramble: bool = True,
+        seed: int | None = None,
+    ) -> NDArray[np.float64]:
+        """
+        Generate random samples using the Saltelli sampling method.
 
-            Parameters
-            ----------
-            n : int
-                Number of samples to generate.
+        Parameters
+        ----------
+        n : int
+            Number of samples to generate.
+        calc_second_order : bool, default is True
+            Whether to calculate second-order effects.
+        scramble : bool, default is True
+            Whether to scramble the Sobol sequence.
+        seed : int or None, default is None
+            Seed for the random number generator.
 
-            calc_second_order : bool, default: True
-                Whether to calculate second-order effects.
+        Returns
+        -------
+        samples : NDArray[np.float64]
+            Generated random samples from the variable set using the Saltelli method.
+            Shape is (n * (2 * num_variables + 2), len(self.variables)) if calc_second_order is True, (n * num_variables + 2, num_variables) otherwise.
+        """
+        if not isinstance(n, (int, np.integer)):
+            raise TypeError("Parameter 'n' (number of samples) must be an integer.")
+        if n <= 0 or not np.isfinite(n):
+            raise ValueError("Parameter 'n' (number of samples) must be a positive finite integer.")
 
-            scramble : bool, default: True
-                Whether to scramble the Sobol sequence.
+        if not isinstance(calc_second_order, (bool, np.bool_)):
+            raise TypeError("Parameter 'calc_second_order' must be a boolean.")
+        
+        if not isinstance(scramble, (bool, np.bool_)):
+            raise TypeError("Parameter 'scramble' must be a boolean.")
 
-            seed : int or None, default: None
-                Seed for the random number generator.
-
-            Returns
-            -------
-            samples : array_like
-                Generated random samples from the variable set using the Saltelli method."""
+        if seed is not None and not isinstance(seed, (int, np.integer)):
+            raise TypeError("Parameter 'seed' must be an integer or None.")
 
         problem = {
-            "num_vars": len(self),
+            "num_vars": len(self.variables),
             "names": self.get_variable_names(),
-            "bounds": [[0, 1]] * len(self)
+            "bounds": [[0, 1]] * len(self.variables)
         }
 
-        unit_samples = sobol.sample(problem, n, calc_second_order=calc_second_order, scramble=scramble, seed=seed)
-        samples = np.zeros_like(unit_samples)
-        for i, var in enumerate(self.variables.values()):
-            samples[:, i] = var.ppf(unit_samples[:, i])
-        return samples
+        unit_samples = sobol.sample(
+                            problem,
+                            n,
+                            calc_second_order=calc_second_order,
+                            scramble=scramble,
+                            seed=seed
+                        )
+        
+        return  self.ppf(unit_samples.T).T
 
-    def get_bounds(self):
-        """ Return the bounds of all variables in the VariableSet.
+    def get_shifts(self) -> dict[str, np.float64]:
+        """
+        Return the shifts of all variables in the VariableSet.
 
-            Returns
-            -------
-            bounds : dict
-                Dictionary where keys are variable names and values are arrays of shape (2,) 
-                containing the lower and upper bounds for each variable in the VariableSet."""
+        Returns
+        -------
+        shifts : dict[str, np.float64]
+            Dictionary where keys are variable names and values are the shifts for each variable.
+        """
+        return {name: dist.get_shift() for name, dist in self.variables.items()}
 
-        bounds = {name: dist.get_bounds() for name, dist in self.variables.items()}
-        return bounds
+    def get_scales(self) -> dict[str, np.float64]:
+        """
+        Return the scales of all variables in the VariableSet.
 
-    def get_gpc_polysys(self, orthonormal=True):
-        """ Return the GPC polynomial system for all variables in the VariableSet.
+        Returns
+        -------
+        scales : dict[str, np.float64]
+            Dictionary where keys are variable names and values are the scales for each variable.
+        """
+        return {name: dist.get_scale() for name, dist in self.variables.items()}
 
-            Parameters
-            ----------
-            orthonormal : bool or sequence of bool
-                Flag indicating whether to return the orthonormal polynomial system. If a list, 
-                it should have the same length as the number of variables, specifying the flag 
-                for each variable individually. 
-            Returns
-            -------
-            polysys : dict
-                Dictionary where keys are variable names and values are the GPC polynomial systems for each variable."""
-        if isinstance(orthonormal, bool):
-            orthonormal = [orthonormal] * len(self)
-        elif not isinstance(orthonormal, Sequence):
-            raise TypeError("orthonormal must be a bool or a sequence of bool")
-        if len(orthonormal) != len(self):
-            raise TypeError("Length of orthonormal list must match the number of variables")
-        if not all(isinstance(flag, bool) for flag in orthonormal):
-            raise TypeError("All elements of orthonormal list must be bool")
+    def get_bounds(self) -> dict[str, tuple[np.float64, np.float64]]:
+        """
+        Return the bounds of all variables in the VariableSet.
 
-        polysys = {
+        Returns
+        -------
+        bounds : dict[str, tuple[np.float64, np.float64]]
+            Dictionary where keys are variable names and values are tuples
+            containing the lower and upper bounds for each variable in the VariableSet.
+        """
+        return {name: dist.get_bounds() for name, dist in self.variables.items()}
+
+    def get_gpc_dists(self) -> dict[str, "Distribution"]:
+        """
+        Return the GPC germ distributions of all variables in the VariableSet.
+
+        Returns
+        -------
+        gpc_dists : dict[str, Distribution]
+            Dictionary where keys are variable names and values are the GPC distributions for each variable.
+        """
+        return {name: dist.get_gpc_dist() for name, dist in self.variables.items()}
+
+    def get_gpc_polysys(self, orthonormal: bool | Iterable[bool] = True) -> dict[str, "PolynomialSystem"]:
+        """
+        Return the GPC polynomial system for all variables in the VariableSet.
+
+        Parameters
+        ----------
+        orthonormal : bool or Iterable[bool], default is True
+            Flag indicating whether to return the orthonormal polynomial system. If an Iterable, 
+            it should have the same length as the number of variables, specifying the flag 
+            for each variable individually.
+        Returns
+        -------
+        polysys : dict[str, "PolynomialSystem"]
+            Dictionary where keys are variable names and values are the GPC polynomial systems for each variable.
+        """
+        if isinstance(orthonormal, (bool, np.bool_)):
+            orthonormal = [orthonormal] * len(self.variables)
+        elif not isinstance(orthonormal, Iterable):
+            raise TypeError("Parameter 'orthonormal' must be a bool or an Iterable of bool.")
+        orthonormal = list(orthonormal)
+        if len(orthonormal) != len(self.variables):
+            raise ValueError("Length of 'orthonormal' Iterable must match the number of variables.")
+        if not all(isinstance(flag, (bool, np.bool_)) for flag in orthonormal):
+            raise TypeError("All elements of 'orthonormal' Iterable must be bool.")
+
+        return {
             name: dist.get_gpc_polysys(orthonormal=orth) 
             for (name, dist), orth in zip(self.variables.items(), orthonormal)
         }
-        return polysys
 
-    def stdnor_to_germ(self, x):
-        """ Convert from standard normal space to germ space for all variables in the VariableSet.
+    def stdnor_to_germ(self, x: ArrayLike) -> NDArray[np.float64]:
+        """
+        Convert from standard normal space to germ space for all variables in the VariableSet.
 
-            Parameters
-            ----------
-            x : numpy.ndarray
-                Points in standard normal space to be converted. Shape is (m, n) where m is the number of variables and n is the number of points.
-                
-            Returns
-            -------
-            y : numpy.ndarray
-                Points in germ space. Shape is (m, n)."""
+        Parameters
+        ----------
+        x : ArrayLike
+            Points in standard normal space to be converted. Shape should be (num_variables, num_points).
 
-        if not isinstance(x, np.ndarray):
-            raise ValueError("x must be a numpy.ndarray")
+        Returns
+        -------
+        y : NDArray[np.float64]
+            Points in germ space corresponding to the input points. Shape is (num_variables, num_points).
+        """
+        if np.isscalar(x):
+            x = np.array([[x]])
+        x = np.asarray(x)
         if x.ndim != 2:
-            raise ValueError("x must have shape (num_variables, num_points)")
+            raise ValueError("Input points 'x' must have shape (num_variables, num_points).")
+        if x.dtype.kind not in "iuf":
+            raise TypeError("Input points 'x' must be real numbers.")
 
-        m = len(self)
+        m = len(self.variables)
         n = x.shape[1]
         if not x.shape[0] == m:
-            raise ValueError("x must have shape (num_variables, num_points)")
+            raise ValueError("Input points 'x' must have shape (num_variables, num_points).")
 
         y = np.empty((m, n))
         for i, variable in enumerate(self.variables.values()):
             y[i, :] = variable.stdnor_to_germ(x[i])
         return y
 
-    def germ_to_stdnor(self, y):
-        """ Convert from germ space to standard normal space for all variables in the VariableSet.
+    def germ_to_stdnor(self, y: ArrayLike) -> NDArray[np.float64]:
+        """
+        Convert from germ space to standard normal space for all variables in the VariableSet.
 
-            Parameters
-            ----------
-            y : numpy.ndarray
-                Points in germ space to be converted. Shape is (m, n) where m is the number of variables and n is the number of points.
-                
-            Returns
-            -------
-            x : numpy.ndarray
-                Points in standard normal space. Shape is (m, n)."""
-
-        if not isinstance(y, np.ndarray):
-            raise ValueError("y must be a numpy.ndarray")
+        Parameters
+        ----------
+        y : ArrayLike
+            Points in germ space to be converted. Shape should be (num_variables, num_points).
+            
+        Returns
+        -------
+        x : NDArray[np.float64]
+            Points in standard normal space. Shape should be (num_variables, num_points).
+        """
+        if np.isscalar(y):
+            y = np.array([[y]])
+        y = np.asarray(y)
         if y.ndim != 2:
-            raise ValueError("y must have shape (num_variables, num_points)")
+            raise ValueError("Input points 'y' must have shape (num_variables, num_points).")
+        if y.dtype.kind not in "iuf":
+            raise TypeError("Input points 'y' must be real numbers.")
 
-        m = len(self)
+        m = len(self.variables)
         n = y.shape[1]
         if not y.shape[0] == m:
-            raise ValueError("y must have shape (num_variables, num_points)")
+            raise ValueError("Input points 'y' must have shape (num_variables, num_points).")
 
         x = np.empty((m, n))
         for i, variable in enumerate(self.variables.values()):
             x[i, :] = variable.germ_to_stdnor(y[i])
         return x
     
-    def germ_to_dist(self, y):
-        """ Convert from germ space to distribution space.
+    def germ_to_dist(self, y: ArrayLike) -> NDArray[np.float64]:
+        """
+        Convert from germ space to distribution space for all variables in the VariableSet.
 
-            Parameters
-            ----------
-            y : numpy.ndarray
-                Points in germ space to be converted. Shape is (m, n) where m is the number of variables and n is the number of points.
-                
-            Returns
-            -------
-            x : numpy.ndarray
-                Points in distribution space. Shape is (m, n)."""
-        
-        if not isinstance(y, np.ndarray):
-            raise ValueError("y must be a numpy.ndarray")
+        Parameters
+        ----------
+        y : ArrayLike
+            Points in germ space to be converted. Shape should be (num_variables, num_points).
+            
+        Returns
+        -------
+        x : NDArray[np.float64]
+            Points in distribution space. Shape should be (num_variables, num_points).
+        """
+        if np.isscalar(y):
+            y = np.array([[y]])
+        y = np.asarray(y)
         if y.ndim != 2:
-            raise ValueError("y must have shape (num_variables, num_points)")
+            raise ValueError("Input points 'y' must have shape (num_variables, num_points).")
+        if y.dtype.kind not in "iuf":
+            raise TypeError("Input points 'y' must be real numbers.")
 
-        m = len(self)
+        m = len(self.variables)
         n = y.shape[1]
         if not y.shape[0] == m:
-            raise ValueError("y must have shape (num_variables, num_points)")
-
+            raise ValueError("Input points 'y' must have shape (num_variables, num_points).")
+        
         x = np.empty((m, n))
         for i, variable in enumerate(self.variables.values()):
             x[i, :] = variable.germ_to_dist(y[i])
         return x
 
-    def dist_to_germ(self, x):
-        """ Convert from distribution space to germ space.
-            Parameters
-            ----------
-            x : array_like
-                Points in distribution space to be converted. Shape is (m, n) where m is the number of variables and n is the number of points.
-                
-            Returns
-            -------
-            y : numpy.ndarray
-                Points in germ space. Shape is (m, n)."""
-        
-        if not isinstance(x, np.ndarray):
-            raise ValueError("x must be a numpy.ndarray")
-        if x.ndim != 2:
-            raise ValueError("x must have shape (num_variables, num_points)")
+    def dist_to_germ(self, x: ArrayLike) -> NDArray[np.float64]:
+        """ 
+        Convert from distribution space to germ space for all variables in the VariableSet.
 
-        m = len(self)
+        Parameters
+        ----------
+        x : ArrayLike
+            Points in distribution space to be converted. Shape should be (num_variables, num_points).
+            
+        Returns
+        -------
+        y : NDArray[np.float64]
+            Points in germ space. Shape should be (num_variables, num_points).
+        """
+        if np.isscalar(x):
+            x = np.array([[x]])
+        x = np.asarray(x)
+        if x.ndim != 2:
+            raise ValueError("Input points 'x' must have shape (num_variables, num_points).")
+        if x.dtype.kind not in "iuf":
+            raise TypeError("Input points 'x' must be real numbers.")
+
+        m = len(self.variables)
         n = x.shape[1]
         if not x.shape[0] == m:
-            raise ValueError("x must have shape (num_variables, num_points)")
-
+            raise ValueError("Input points 'x' must have shape (num_variables, num_points).")
+        
         y = np.empty((m, n))
         for i, variable in enumerate(self.variables.values()):
             y[i, :] = variable.dist_to_germ(x[i])
         return y
 
-    def filter(self, condition):
-        """ Create a new VariableSet containing only the variables that satisfy the given condition.
+    def copy(self) -> "VariableSet":
+        """
+        Create a deep copy of the VariableSet.
 
-            Parameters
-            ----------
-            condition: callable
-                A function that takes a variable as input and returns True if the variable should be included.
-                
-            Returns
-            -------
-            new_variable_set: VariableSet object
-                New VariableSet containing only the variables that satisfy the condition."""
+        Returns
+        -------
+        copy_varset : VariableSet
+            A new VariableSet instance with copies of all Variables in the current VariableSet."""
 
-        new_variables = {}
-        for name, variable in self.variables.items():
-            if condition(variable):
-                new_variables[name] = variable
-                
-        return VariableSet(variables=new_variables)
-
-    def select(self, variables, by="name"):
-        """ Create a new VariableSet containing only the specified variables.
-
-            Parameters
-            ----------
-            variables: list
-                List of variable names or indices to include in the new VariableSet.
-            by: str, optional
-                Specify whether to select by "name" or "index". Default is "name".
-                
-            Returns
-            -------
-            new_variable_set: VariableSet object
-                New VariableSet containing only the specified variables."""
-
-        new_variables = {}
-        if by == "name":
-            for name in variables:
-                if name not in self.variables:
-                    raise KeyError(f"Variable {name} not found in VariableSet")
-                new_variables[name] = self.variables[name]
-        elif by == "index":
-            original_names = list(self.variables.keys())
-            for idx in variables:
-                if idx < 0 or idx >= len(original_names):
-                    raise IndexError(f"Index {idx} out of range")
-                name = original_names[idx]
-                new_variables[name] = self.variables[name]
-        else:
-            raise ValueError("by must be either 'name' or 'index'")
-
-        return VariableSet(variables=new_variables)
-
-    def without(self, variables, by="name"):
-        """ Create a new VariableSet excluding the specified variables.
-
-            Parameters
-            ----------
-            variables: list
-                List of variable names or indices to exclude from the new VariableSet.
-            by: str, optional
-                Specify whether to exclude by "name" or "index". Default is "name".
-                
-            Returns
-            -------
-            new_variable_set: VariableSet object
-                New VariableSet excluding the specified variables."""
-
-        new_variables = {}
-        if by == "name":
-            for name, variable in self.variables.items():
-                if name not in variables:
-                    new_variables[name] = variable
-        elif by == "index":
-            original_names = list(self.variables.keys())
-            exclude_names = set()
-            for idx in variables:
-                if idx < 0 or idx >= len(original_names):
-                    raise IndexError(f"Index {idx} out of range")
-                exclude_names.add(original_names[idx])
-            for name, variable in self.variables.items():
-                if name not in exclude_names:
-                    new_variables[name] = variable
-        else:
-            raise ValueError("by must be either 'name' or 'index'")
-
-        return VariableSet(variables=new_variables)
+        new_vs = VariableSet(variables={})
+        for var in self.variables.values():
+            new_vs.add(variable=var.copy())
+        return new_vs
