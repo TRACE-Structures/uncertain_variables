@@ -1,5 +1,6 @@
 import pint
 from typing import Literal, NoReturn
+from collections.abc import Sequence
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -393,6 +394,51 @@ class LogNormalDistribution(Distribution):
         new_mu = np.log(m) - new_sigma**2 / 2
 
         return LogNormalDistribution(new_mu, new_sigma, loc)
+
+    def get_bounds(
+        self,
+        delta: float = 0,
+        tail: Literal["lower", "upper", "both"] = "upper",
+    ) -> tuple[np.float64, np.float64]:
+        """
+        Return the bounds of the log-normal distribution.
+
+        Parameters
+        ----------
+        delta : float, default is 0
+            Probability mass to exclude from the selected tail(s).
+            Must be in [0, 0.5).
+        tail : Literal["lower", "upper", "both"], default is "upper"
+            Tail(s) from which to exclude probability mass. If "both",
+            delta is excluded from each tail.
+
+        Returns
+        -------
+        tuple[np.float64, np.float64]
+            Lower and upper bounds of the distribution.
+        """
+        if not isinstance(delta, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'delta' must be a numeric value.")
+        delta = np.float64(delta)
+        if not 0 <= delta < 0.5:
+            raise ValueError("Parameter 'delta' must be in [0, 0.5).")
+
+        if tail not in ("lower", "upper", "both"):
+            raise ValueError("Parameter 'tail' must be one of 'lower', 'upper', or 'both'.")
+
+        if tail == "lower":
+            return (self.ppf(delta), self.ppf(1))
+        elif tail == "upper":
+            return (self.ppf(0), self.ppf(1 - delta))
+        else:
+            return (self.ppf(delta), self.ppf(1 - delta))
+
+    def fix_bounds(
+        self,
+        bounds: Sequence[float],
+        delta: float = 0.05,
+    ) -> "LogNormalDistribution":
+        ...
     
     def gpc_dist(self) -> NoReturn:
         """

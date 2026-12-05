@@ -176,13 +176,7 @@ class Distribution(ABC):
         ...
 
     @abstractmethod
-    def fix_bounds(
-        self,
-        new_min: float | None,
-        new_max: float | None,
-        q0: float | None = 0,
-        q1: float | None = 1,
-    ) -> "Distribution":
+    def fix_bounds(self, bounds: list[float, float], delta: float = 0) -> "Distribution":
         """ 
         Fix the distribution to have specified bounds.
         """
