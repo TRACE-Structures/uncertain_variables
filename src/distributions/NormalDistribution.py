@@ -458,34 +458,6 @@ class NormalDistribution(Distribution):
         else:
             raise ValueError(f"No polynomial system for this distribution ({self})")
 
-    def convert_to(
-        self,
-        from_unit: str,
-        to_unit: str
-    ) -> None:
-        """ 
-        Convert the distribution parameters from one unit to another in place.
-
-        Parameters
-        ----------
-        from_unit : str
-            Current unit of the distribution parameters. (e.g., 'm', 'cm', 'inch')
-        to_unit : str
-            Target unit of the distribution parameters.
-
-        Raises
-        ------
-        pint.DimensionalityError
-            If the source and target units are incompatible.
-        """
-        ureg = pint.UnitRegistry()
-        self.mu = ureg.Quantity(self.mu, from_unit).to(to_unit).magnitude
-        self.sigma = ureg.Quantity(self.sigma, from_unit).to(to_unit).magnitude
-        self.loc = ureg.Quantity(self.loc, from_unit).to(to_unit).magnitude
-
-        self.s = self.sigma
-        self.scale = self.sigma
-
     def copy(self) -> "NormalDistribution":
         """ 
         Create a deep copy of the NormalDistribution.

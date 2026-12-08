@@ -478,36 +478,6 @@ class LogNormalDistribution(Distribution):
         raise ValueError(
             f"No polynomial system exists for the log-normal distribution ({self})."
         )
-        
-    def convert_to(
-        self,
-        from_unit: str,
-        to_unit: str
-    ) -> None:
-        """ 
-        Convert the distribution parameters from one unit to another in place.
-
-        Parameters
-        ----------
-        from_unit : str
-            Current unit of the distribution parameters. (e.g., 'm', 'cm', 'inch')
-        to_unit : str
-            Target unit of the distribution parameters.
-
-        Raises
-        ------
-        pint.DimensionalityError
-            If the source and target units are incompatible.
-        """
-        ureg = pint.UnitRegistry()
-
-        factor = ureg.Quantity(1, from_unit).to(to_unit).magnitude
-
-        self.mu += np.log(factor)
-        self.loc *= factor
-
-        self.s = self.sigma
-        self.scale = np.exp(self.mu)
 
     def copy(self) -> "LogNormalDistribution":
         """ 

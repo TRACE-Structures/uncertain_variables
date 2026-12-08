@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import pint
 from abc import ABC, abstractmethod
 from typing import Literal
 from collections.abc import Sequence
@@ -33,6 +34,35 @@ class Distribution(ABC):
         Abstract method to return the probability density function of the distribution, evaluated at x.
         """
         ...
+
+    def logpdf(self, x: ArrayLike) -> NDArray[np.float64]:
+        """ 
+        Return the log of the Probability Density Function of the distribution, evaluated at x.
+
+        Parameters
+        ----------
+        x : ArrayLike
+            Points at which to evaluate the log of the probability density function.
+            
+        Returns
+        -------
+        y : NDArray[np.float64]
+            Log of the probability density function values at x.
+        """
+        if np.isscalar(x):
+            x = [x]
+        x = np.array(x)
+
+        if x.ndim != 1:
+            raise ValueError("Input points x must be one-dimensional.")
+        if x.dtype.kind not in "iuf":
+            raise TypeError("Input points x must be real numbers.")
+        x = x.astype(np.float64, copy=False)
+
+        with np.errstate(divide="ignore", invalid="ignore"):
+            y = np.log(self.pdf(x))
+
+        return y
 
     @abstractmethod
     def cdf(self, x: ArrayLike) -> NDArray[np.float64]:
@@ -91,35 +121,6 @@ class Distribution(ABC):
             "skewness": self.skew(),
             "kurtosis": self.kurt()
         }
-
-    def logpdf(self, x: ArrayLike) -> NDArray[np.float64]:
-        """ 
-        Return the log of the Probability Density Function of the distribution, evaluated at x.
-
-        Parameters
-        ----------
-        x : ArrayLike
-            Points at which to evaluate the log of the probability density function.
-            
-        Returns
-        -------
-        y : NDArray[np.float64]
-            Log of the probability density function values at x.
-        """
-        if np.isscalar(x):
-            x = [x]
-        x = np.array(x)
-
-        if x.ndim != 1:
-            raise ValueError("Input points x must be one-dimensional.")
-        if x.dtype.kind not in "iuf":
-            raise TypeError("Input points x must be real numbers.")
-        x = x.astype(np.float64, copy=False)
-
-        with np.errstate(divide="ignore", invalid="ignore"):
-            y = np.log(self.pdf(x))
-
-        return y
 
     @abstractmethod
     def sample(
@@ -245,6 +246,13 @@ class Distribution(ABC):
         Return the probability distribution associated with the GPCE germ.
         """
         ...
+        
+    @abstractmethod
+    def gpc_polysys(self, orthonormal: bool = False) -> PolynomialSystem:
+        """ 
+        Return the polynomial system associated with the distribution.
+        """
+        ...
 
     def germ_to_dist(self, y: ArrayLike) -> NDArray[np.float64]:
         """ 
@@ -298,23 +306,38 @@ class Distribution(ABC):
 
         return self.gpc_dist().ppf(self.cdf(x))
 
-    @abstractmethod
-    def gpc_polysys(self, orthonormal: bool = False) -> "PolynomialSystem":
-        """ 
-        Return the polynomial system associated with the distribution.
-        """
-        ...
-
-    @abstractmethod
     def convert_to(
         self,
         from_unit: str,
         to_unit: str,
-    ) -> None:
+    ) -> Distribution:
         """ 
-        Convert the distribution parameters to a different unit.
+        Convert the distribution parameters from one unit to another in place.
+
+        Parameters
+        ----------
+        from_unit : str
+            Current unit of the distribution parameters. (e.g., 'm', 'cm', 'inch')
+        to_unit : str
+            Target unit of the distribution parameters.
+
+        Returns
+        -------
+        new_dist : Distribution
+            Copy of the distribution with parameters converted to the target unit.
         """
-        ...
+        ureg = pint.UnitRegistry()
+
+        from_unit = ureg(from_unit)
+        to_unit = ureg(to_unit)
+ 
+        shift = ureg.Quantity(0, from_unit).to(to_unit).magnitude
+        scale = ureg.Quantity(1, from_unit).to(to_unit).magnitude - shift
+
+        if scale < 0:
+            raise NotImplementedError("Negative scale factor is not supported.")
+        
+        return self.transform(shift=shift, scale=scale)
 
     @abstractmethod
     def copy(self) -> "Distribution":

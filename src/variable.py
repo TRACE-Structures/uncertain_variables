@@ -1,7 +1,6 @@
 from __future__ import annotations
 
-import pint 
-from typing import Literal
+from typing import Literal, Sequence
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -302,7 +301,7 @@ class Variable:
         var: float,
         loc: float | None = None,
         scale: float | None = None,
-    ) -> Distribution:
+    ) -> Variable:
         """ 
         Fix the variable's distribution to have the specified mean, variance, location, and scale.
 
@@ -319,8 +318,8 @@ class Variable:
 
         Returns
         -------
-        new_dist : Distribution
-            Variable's distribution with the specified mean and variance.
+        new_var : Variable
+            Variable with the specified mean and variance.
         """
         if loc is None and scale is None:
             new_dist = self.dist.fix_moments(mean=mean, var=var)
@@ -331,7 +330,7 @@ class Variable:
         else:
             new_dist = self.dist.fix_moments(mean=mean, var=var, loc=loc, scale=scale)
 
-        return new_dist
+        return Variable(name=self.name, dist=new_dist, unit=self.unit)
 
     def get_bounds(self, delta: float = 0, tail: Literal["lower", "upper", "both"] | None = None) -> tuple[np.float64, np.float64]:
         """
@@ -352,72 +351,21 @@ class Variable:
         """
         return self.dist.get_bounds(delta=delta, tail=tail)
 
-    def fix_bounds(
-        self,
-        new_min: float | None,
-        new_max: float | None,
-        q0: float | None = 0,
-        q1: float | None = 1,
-    ) -> Distribution:
+    def fix_bounds(self, bounds: Sequence[float]) -> Variable:
         """
         Fix the variable's distribution to have specified bounds.
-        
-        Parameters
-        ----------
-        new_min : float or None
-            Desired minimum of the variable's distribution.
-        new_max : float or None
-            Desired maximum of the variable's distribution.
-        q0 : float or None, default is 0
-            Quantile corresponding to the minimum (default is 0).
-        q1 : float or None, default is 1
-            Quantile corresponding to the maximum (default is 1).
-            
-        Returns
-        -------
-        new_dist : Distribution
-            Distribution object with the specified bounds.
-        """
-        return (
-            self.dist.fix_bounds(
-                new_min=new_min,
-                new_max=new_max,
-                q0=q0,
-                q1=q1
-            )
-        )
-    
-    def get_gpc_dist(self) -> Distribution:
-        """
-        Return the GPC germ distribution for the variable's distribution.
-
-        Returns
-        -------
-        dist : Distribution 
-            GPC germ distribution of the variable's distribution.
-        """
-        return self.dist.gpc_dist()
-
-    def get_gpc_polysys(self, orthonormal: bool =True) -> "PolynomialSystem":
-        """ 
-        Return the GPC polynomial system for the variable's distribution.
 
         Parameters
         ----------
-        orthonormal : bool
-            Flag indicating whether to return the orthonormal polynomial system.
+        bounds : Sequence[float]
+            Sequence containing the lower and upper bounds.
 
         Returns
         -------
-        polysys : "PolynomialSystem"
-            GPC polynomial system of the variable's distribution.
-        
-        Raises
-        ------
-        ValueError
-            If no polynomial system exists for the variable's distribution.
+        new_var : Variable
+            Variable's distribution with the specified bounds.
         """
-        return self.dist.gpc_polysys(orthonormal=orthonormal)
+        return Variable(name=self.name, dist=self.dist.fix_bounds(bounds), unit=self.unit)
 
     def stdnor_to_germ(self, x: ArrayLike) -> NDArray[np.float64]:
         """ 
@@ -450,6 +398,38 @@ class Variable:
             Points in standard normal space.
         """
         return self.dist.germ_to_stdnor(y)
+
+    def get_gpc_dist(self) -> Distribution:
+        """
+        Return the GPC germ distribution for the variable's distribution.
+
+        Returns
+        -------
+        dist : Distribution 
+            GPC germ distribution of the variable's distribution.
+        """
+        return self.dist.gpc_dist()
+
+    def get_gpc_polysys(self, orthonormal: bool =True) -> "PolynomialSystem":
+        """ 
+        Return the GPC polynomial system for the variable's distribution.
+
+        Parameters
+        ----------
+        orthonormal : bool
+            Flag indicating whether to return the orthonormal polynomial system.
+
+        Returns
+        -------
+        polysys : "PolynomialSystem"
+            GPC polynomial system of the variable's distribution.
+        
+        Raises
+        ------
+        ValueError
+            If no polynomial system exists for the variable's distribution.
+        """
+        return self.dist.gpc_polysys(orthonormal=orthonormal)
 
     def germ_to_dist(self, y: ArrayLike) -> NDArray[np.float64]:
         """ 
@@ -508,15 +488,17 @@ class Variable:
         ValueError
             If the variable already has a unit.
         """
-        ...
+        if self.unit is not None:
+            raise ValueError("Variable already has a unit.")
+        self.unit = unit
     
     def convert_to(
         self,
         from_unit: str,
         to_unit: str,
-    ) -> None:
+    ) -> Variable:
         """ 
-        Convert the distribution parameters from one unit to another in place.
+        Convert the variable's distribution parameters from one unit to another in place.
 
         Parameters
         ----------
@@ -525,14 +507,15 @@ class Variable:
         to_unit : str
             Target unit of the distribution parameters.
 
-        Raises
-        ------
-        pint.DimensionalityError
-            If the source and target units are incompatible.
+        Returns
+        -------
+        new_var : Variable
+            Copy of the variable with distribution parameters converted to the target unit.
         """
-        ...
+        new_dist = self.dist.convert_to(from_unit=from_unit, to_unit=to_unit)
+        return Variable(name=self.name, dist=new_dist, unit=self.unit)
 
-    def copy(self):
+    def copy(self) -> Variable:
         """ 
         Create a deep copy of the Variable object.
 
