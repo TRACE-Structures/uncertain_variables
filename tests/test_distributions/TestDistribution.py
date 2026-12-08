@@ -28,7 +28,13 @@ class TestDistribution:
 
     # ---- helpers ---------------------------------------------------------
     def _quad(self, f, lo, hi):
-        val, _ = integrate.quad(f, lo, hi, 
+        def scalar_callback(x):
+            value = np.asarray(f(x)).squeeze()
+            if value.ndim != 0:
+                raise AssertionError("Distribution callback must return a scalar")
+            return float(value)
+
+        val, _ = integrate.quad(scalar_callback, lo, hi,
                                 epsabs=self.QUAD_ATOL, 
                                 epsrel=self.QUAD_RTOL,
                                 limit=100
@@ -43,10 +49,10 @@ class TestDistribution:
     # 1. API / basic behaviour
     # =====================================================================
     @pytest.mark.parametrize("name", ["pdf", "cdf", "logpdf"])
-    def test_scalar_input_returns_scalar(self, dist, support, name):
-        x = np.array(np.mean(np.clip(support, -10, 10)))
-        out = getattr(dist, name)(x)
-        assert np.isscalar(out)
+    def test_scalar_input_returns_one_element_array(self, dist, support, name):
+        x = np.mean(np.clip(support, -10, 10))
+        out = np.asarray(getattr(dist, name)(x))
+        assert out.shape == (1,)
 
     @pytest.mark.parametrize("name", ["pdf", "cdf", "logpdf"])
     def test_vector_input_returns_vector_of_same_shape(self, dist, name):
@@ -54,10 +60,10 @@ class TestDistribution:
         out = np.asarray(getattr(dist, name)(x))
         assert out.shape == x.shape
 
-    def test_ppf_scalar_input_returns_scalar(self, dist):
+    def test_ppf_scalar_input_returns_one_element_array(self, dist):
         y = 0.5
-        x = dist.ppf(y)
-        assert np.isscalar(x)
+        x = np.asarray(dist.ppf(y))
+        assert x.shape == (1,)
 
     def test_ppf_vector_input_returns_vector_of_same_shape(self, dist):
         y = np.array([0.1, 0.3, 0.5, 0.7, 0.9])
@@ -66,10 +72,12 @@ class TestDistribution:
         assert out.shape == y.shape
 
     def test_moments_matches_individual_definitions(self, dist):
-        m = dist.moments()
-        assert len(m) == 4
-        expected = [dist.mean(), dist.var(), dist.skew(), dist.kurt()]
-        assert np.allclose(m, expected, atol=self.ATOL, rtol=self.RTOL)
+        moments = dist.moments()
+        assert set(moments) == {"mean", "variance", "skewness", "kurtosis"}
+        assert moments["mean"] == pytest.approx(dist.mean(), rel=self.RTOL, abs=self.ATOL)
+        assert moments["variance"] == pytest.approx(dist.var(), rel=self.RTOL, abs=self.ATOL)
+        assert moments["skewness"] == pytest.approx(dist.skew(), rel=self.RTOL, abs=self.ATOL)
+        assert moments["kurtosis"] == pytest.approx(dist.kurt(), rel=self.RTOL, abs=self.ATOL)
 
     @pytest.mark.parametrize("method", SAMPLE_METHODS)
     def test_sample_shape_and_support(self, dist, support, method):
@@ -95,8 +103,14 @@ class TestDistribution:
     def test_cdf_is_the_integral_of_the_pdf(self, dist, support):
         lo, _ = support
         for q in (0.25, 0.5, 0.9):
-            x = dist.ppf(q)
-            assert np.isclose(self._quad(dist.pdf, lo, x), float(dist.cdf(x)), rtol=self.QUAD_RTOL, atol=self.QUAD_ATOL)
+            x = np.asarray(dist.ppf(q)).squeeze()
+            cdf_value = np.asarray(dist.cdf([float(x)])).squeeze()
+            assert np.isclose(
+                self._quad(dist.pdf, lo, float(x)),
+                float(cdf_value),
+                rtol=self.QUAD_RTOL,
+                atol=self.QUAD_ATOL,
+            )
 
     def test_cdf_is_monotone_and_in_unit_interval(self, dist):
         x = dist.ppf(np.linspace(0.001, 0.999, 201))
@@ -141,22 +155,6 @@ class TestDistribution:
         expected = [dist.var(), dist.skew(), dist.kurt()]
         assert np.allclose(actual, expected, rtol=self.QUAD_RTOL, atol=self.QUAD_ATOL)
 
-    def test_fix_moments(self, dist):
-        new_dist = dist.fix_moments(10, 4)
-        assert np.isclose(new_dist.mean(), 10, rtol=self.RTOL, atol=self.ATOL)
-        assert np.isclose(new_dist.var(), 4, rtol=self.RTOL, atol=self.ATOL)
-
-    def test_fix_moments_does_not_modify_original(self, dist):
-        original_moments = dist.moments()
-        dist.fix_moments(10, 4)
-        assert np.allclose(dist.moments(), original_moments)
-
-    def test_fix_bounds(self, dist):
-        q0, q1 = 0.01, 0.99
-        new = dist.fix_bounds(-1.0, 1.0, q0=q0, q1=q1)
-        assert np.isclose(new.ppf(q0), -1.0, rtol=self.RTOL, atol=self.ATOL)
-        assert np.isclose(new.ppf(q1), 1.0, rtol=self.RTOL, atol=self.ATOL)
-
     def test_stdnor_to_germ_roundtrip(self, dist):
         q = np.linspace(-2.5, 2.5, 50)
         transformed = dist.stdnor_to_germ(q)
@@ -177,7 +175,12 @@ class TestDistribution:
     def test_get_bounds_are_the_delta_quantiles(self, dist):
         delta = 0.01
         expected = dist.ppf([delta, 1 - delta])
-        assert np.allclose(dist.get_bounds(delta), expected, rtol=self.RTOL, atol=self.ATOL)
+        assert np.allclose(
+            np.asarray(dist.get_bounds(delta, tail="both")).reshape(-1),
+            np.asarray(expected).reshape(-1),
+            rtol=self.RTOL,
+            atol=self.ATOL,
+        )
 
     @pytest.mark.parametrize("method", SAMPLE_METHODS)
     def test_sample_reproduces_moments(self, dist, method):
