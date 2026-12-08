@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import pint 
 from typing import Literal
 
@@ -223,7 +225,7 @@ class Variable:
         n: int,
         method: Literal["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"] = "MC", 
         seed: int | None = None,
-    ) -> np.NDArray[np.float64]:
+    ) -> NDArray[np.float64]:
         """
         Return n samples from the variable's distribution.
         
@@ -331,7 +333,7 @@ class Variable:
 
         return new_dist
 
-    def get_bounds(self, delta: float = 0) -> tuple[np.float64, np.float64]:
+    def get_bounds(self, delta: float = 0, tail: Literal["lower", "upper", "both"] | None = None) -> tuple[np.float64, np.float64]:
         """
         Return the bounds of the variable's distribution.
             
@@ -339,13 +341,16 @@ class Variable:
         ----------
         delta : float, default is 0
             Small probability to define the bounds.
+        tail : Literal["lower", "upper", "both"] or None, default is None
+            Tail(s) from which to exclude probability mass. If "both",
+            delta is excluded from each tail.
         
         Returns
         -------
         bounds : tuple[np.float64, np.float64]
             Bounds of the distribution as [lower_bound, upper_bound].
         """
-        return self.dist.get_bounds(delta=delta)
+        return self.dist.get_bounds(delta=delta, tail=tail)
 
     def fix_bounds(
         self,

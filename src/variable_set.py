@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from typing import Literal
 from collections.abc import Callable, Iterable, Iterator
 
@@ -702,9 +704,21 @@ class VariableSet():
         """
         return {name: dist.get_scale() for name, dist in self.variables.items()}
 
-    def get_bounds(self) -> dict[str, tuple[np.float64, np.float64]]:
+    def get_bounds(
+        self,
+        delta: float = 0,
+        tail: Literal["lower", "upper", "both"] | None = None
+    ) -> dict[str, tuple[np.float64, np.float64]]:
         """
         Return the bounds of all variables in the VariableSet.
+
+        Parameters
+        ----------
+        delta : float, default is 0
+            Small probability to define the bounds.
+        tail : Literal["lower", "upper", "both"] or None, default is None
+            Tail(s) from which to exclude probability mass. If "both",
+            delta is excluded from each tail.
 
         Returns
         -------
@@ -712,7 +726,7 @@ class VariableSet():
             Dictionary where keys are variable names and values are tuples
             containing the lower and upper bounds for each variable in the VariableSet.
         """
-        return {name: dist.get_bounds() for name, dist in self.variables.items()}
+        return {name: dist.get_bounds(delta=delta, tail=tail) for name, dist in self.variables.items()}
 
     def get_gpc_dists(self) -> dict[str, "Distribution"]:
         """

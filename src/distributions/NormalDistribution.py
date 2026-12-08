@@ -1,12 +1,14 @@
+from __future__ import annotations
+
 import pint
 from typing import Literal
+from collections.abc import Sequence
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.stats import norm
 
 from .Distribution import Distribution
-from .UniformDistribution import UniformDistribution
 
 
 class NormalDistribution(Distribution):
@@ -230,7 +232,7 @@ class NormalDistribution(Distribution):
         n: int,
         method: Literal["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"] = "MC", 
         seed: int | None = None,
-    ) -> np.NDArray[np.float64]:
+    ) -> NDArray[np.float64]:
         """
         Return n samples from the normal distribution.
 
@@ -249,6 +251,8 @@ class NormalDistribution(Distribution):
         samples : NDArray[np.float64]
             Generated samples from the normal distribution.
         """
+        from .UniformDistribution import UniformDistribution
+
         if not isinstance(n, (int, np.integer)):
             raise TypeError("Parameter 'n' (number of samples) must be an integer.")
         if n <= 0 or not np.isfinite(n):
@@ -365,7 +369,7 @@ class NormalDistribution(Distribution):
     def get_bounds(
         self,
         delta: float = 0,
-        tail: Literal["lower", "upper", "both"] = "both",
+        tail: Literal["lower", "upper", "both"] | None = None,
     ) -> tuple[np.float64, np.float64]:
         """
         Return the bounds of the normal distribution.
@@ -375,7 +379,7 @@ class NormalDistribution(Distribution):
         delta : float, default is 0
             Probability mass to exclude from the selected tail(s).
             Must be in [0, 0.5).
-        tail : Literal["lower", "upper", "both"], default is "both"
+        tail : Literal["lower", "upper", "both"] or None, default is None
             Tail(s) from which to exclude probability mass. If "both",
             delta is excluded from each tail.
 
@@ -390,8 +394,11 @@ class NormalDistribution(Distribution):
         if not 0 <= delta < 0.5:
             raise ValueError("Parameter 'delta' must be in [0, 0.5).")
 
-        if tail not in ("lower", "upper", "both"):
-            raise ValueError("Parameter 'tail' must be one of 'lower', 'upper', or 'both'.")
+        if tail is not None and tail not in ("lower", "upper", "both"):
+            raise ValueError("Parameter 'tail' must be one of 'lower', 'upper', 'both', or None.")
+
+        if tail is None:
+            tail = "both"
 
         if tail == "lower":
             return (self.ppf(delta), self.ppf(1))
@@ -399,6 +406,22 @@ class NormalDistribution(Distribution):
             return (self.ppf(0), self.ppf(1 - delta))
         else:
             return (self.ppf(delta), self.ppf(1 - delta))
+
+    def fix_bounds(self, bounds: Sequence[float] = [-np.inf, np.inf]) -> "NormalDistribution":
+        """ 
+        Fix the normal distribution to have specified bounds.
+
+        Parameters
+        ----------
+        bounds : Sequence[float], default is [-np.inf, np.inf]
+            Lower and upper bounds for the distribution.
+
+        Raises
+        ------
+        NotImplementedError
+            The normal distribution has infinite support, so fixing bounds is not implemented.
+        """
+        raise NotImplementedError("The normal distribution has infinite support, so fixing bounds is not implemented.")
     
     def gpc_dist(self) -> "NormalDistribution":
         """ 

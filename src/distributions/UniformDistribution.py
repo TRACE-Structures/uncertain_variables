@@ -1,5 +1,8 @@
+from __future__ import annotations
+
 import pint
 from typing import Literal
+from collections.abc import Sequence
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -238,7 +241,7 @@ class UniformDistribution(Distribution):
         n: int,
         method: Literal["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"] = "MC", 
         seed: int | None = None,
-    ) -> np.NDArray[np.float64]:
+    ) -> NDArray[np.float64]:
         """
         Return n samples from the uniform distribution.
         
@@ -321,8 +324,8 @@ class UniformDistribution(Distribution):
         if not np.isfinite(scale) or scale <= 0:
             raise ValueError("Parameter 'scale' must be a finite positive value.")
 
-        new_a = scale * self.loc + shift
-        new_b = new_a + self.scale * scale
+        new_a = scale * self.a + shift
+        new_b = scale * self.b + shift
 
         return UniformDistribution(a=new_a, b=new_b)
 
@@ -387,7 +390,7 @@ class UniformDistribution(Distribution):
     def get_bounds(
         self,
         delta: float = 0,
-        tail: Literal["lower", "upper", "both"] = "both",
+        tail: Literal["lower", "upper", "both"] | None = None,
     ) -> tuple[np.float64, np.float64]:
         """
         Return the bounds of the uniform distribution.
@@ -397,7 +400,7 @@ class UniformDistribution(Distribution):
         delta : float, default is 0
             Probability mass to exclude from the selected tail(s).
             Must be in [0, 0.5).
-        tail : Literal["lower", "upper", "both"], default is "both"
+        tail : Literal["lower", "upper", "both"] or None, default is None
             Tail(s) from which to exclude probability mass. If "both",
             delta is excluded from each tail.
 
@@ -412,8 +415,11 @@ class UniformDistribution(Distribution):
         if not 0 <= delta < 0.5:
             raise ValueError("Parameter 'delta' must be in [0, 0.5).")
 
-        if tail not in ("lower", "upper", "both"):
-            raise ValueError("Parameter 'tail' must be one of 'lower', 'upper', or 'both'.")
+        if tail is not None and tail not in ("lower", "upper", "both"):
+            raise ValueError("Parameter 'tail' must be one of 'lower', 'upper', 'both', or None.")
+
+        if tail is None:
+            tail = "both"
 
         if tail == "lower":
             return (self.ppf(delta), self.ppf(1))
@@ -422,6 +428,34 @@ class UniformDistribution(Distribution):
         else:
             return (self.ppf(delta), self.ppf(1 - delta))
     
+    def fix_bounds(self, bounds: Sequence[float]) -> "UniformDistribution":
+        """
+        Fix the uniform distribution to have specified bounds.
+
+        Parameters
+        ----------
+        bounds : Sequence[float]
+            Lower and upper bounds for the distribution.
+
+        Returns
+        -------
+        new_dist : UniformDistribution
+            UniformDistribution with specified bounds.
+        """
+        if not isinstance(bounds, Sequence) or len(bounds) != 2:
+            raise ValueError("Parameter 'bounds' must be a sequence of two numeric values.")
+        if not all(isinstance(b, (int, float, np.integer, np.floating)) for b in bounds):
+            raise TypeError("All elements of 'bounds' must be numeric values.")
+        bounds = np.asarray(bounds, dtype=np.float64)
+
+        if not np.all(np.isfinite(bounds)):
+            raise ValueError("All bounds must be finite.")
+        
+        if bounds[0] >= bounds[1]:
+            raise ValueError("Lower bound must be less than upper bound.")
+
+        return UniformDistribution(a=bounds[0], b=bounds[1])
+
     def gpc_dist(self) -> "UniformDistribution":
         """ 
         Return the GPC germ distribution for the uniform distribution.

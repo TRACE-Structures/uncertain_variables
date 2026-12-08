@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import pint
 from typing import Literal
 from collections.abc import Sequence
@@ -7,7 +9,6 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.stats import beta
 
 from .Distribution import Distribution
-from .UniformDistribution import UniformDistribution
 
 
 class BetaDistribution(Distribution):
@@ -257,7 +258,7 @@ class BetaDistribution(Distribution):
         n: int,
         method: Literal["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"] = "MC", 
         seed: int | None = None,
-    ) -> np.NDArray[np.float64]:
+    ) -> NDArray[np.float64]:
         """
         Return n samples from the beta distribution.
         
@@ -276,6 +277,8 @@ class BetaDistribution(Distribution):
         samples : NDArray[np.float64]
             Generated samples from the beta distribution.
         """
+        from .UniformDistribution import UniformDistribution
+
         if not isinstance(n, (int, np.integer)):
             raise TypeError("Parameter 'n' (number of samples) must be an integer.")
         if n <= 0 or not np.isfinite(n):
@@ -422,7 +425,7 @@ class BetaDistribution(Distribution):
     def get_bounds(
         self,
         delta: float = 0,
-        tail: Literal["lower", "upper", "both"] = "both",
+        tail: Literal["lower", "upper", "both"] | None = None,
     ) -> tuple[np.float64, np.float64]:
         """
         Return the bounds of the beta distribution.
@@ -432,9 +435,9 @@ class BetaDistribution(Distribution):
         delta : float, default is 0
             Probability mass to exclude from the selected tail(s).
             Must be in [0, 0.5).
-        tail : Literal["lower", "upper", "both"], default is "both"
+        tail : Literal["lower", "upper", "both"] or None, default is None
             Tail(s) from which to exclude probability mass. If "both",
-            delta is excluded from each tail.
+            delta is excluded from each tail. If None, no tail is excluded.
 
         Returns
         -------
@@ -447,8 +450,11 @@ class BetaDistribution(Distribution):
         if not 0 <= delta < 0.5:
             raise ValueError("Parameter 'delta' must be in [0, 0.5).")
 
-        if tail not in ("lower", "upper", "both"):
-            raise ValueError("Parameter 'tail' must be one of 'lower', 'upper', or 'both'.")
+        if tail is not None and tail not in ("lower", "upper", "both"):
+            raise ValueError("Parameter 'tail' must be one of 'lower', 'upper', 'both', or None.")
+
+        if tail is None:
+            tail = "both"
 
         if tail == "lower":
             return (self.ppf(delta), self.ppf(1))
@@ -457,21 +463,14 @@ class BetaDistribution(Distribution):
         else:
             return (self.ppf(delta), self.ppf(1 - delta))
 
-    def fix_bounds(
-        self,
-        bounds: Sequence[float],
-        delta: float = 0.05,
-    ) -> "BetaDistribution":
+    def fix_bounds(self, bounds: Sequence[float]) -> "BetaDistribution":
         """
         Fix the beta distribution to have specified bounds.
 
         Parameters
         ----------
         bounds : Sequence[float]
-            Desired lower and upper bounds of the distribution.
-        delta : float, default is 0.05
-            Tail probability to exclude if the distribution's support is infinite.
-            Must be in (0, 0.5).
+            Lower and upper bounds for the distribution.
 
         Returns
         -------
@@ -490,14 +489,8 @@ class BetaDistribution(Distribution):
         if bounds[0] >= bounds[1]:
             raise ValueError("Lower bound must be less than upper bound.")
 
-        if not isinstance(delta, (int, float, np.integer, np.floating)):
-            raise TypeError("Parameter 'delta' must be a numeric value.")
-        delta = np.float64(delta)
-        if not 0 <= delta < 0.5:
-            raise ValueError("Parameter 'delta' must be in [0, 0.5).")
-
         return BetaDistribution(alpha=self.alpha, beta=self.beta, scale=bounds[1] - bounds[0], loc=bounds[0])
-    
+
     def gpc_dist(self) -> "BetaDistribution":
         """ 
         Return the GPC germ distribution for the beta distribution.
@@ -534,7 +527,7 @@ class BetaDistribution(Distribution):
         if self.scale == 2 and self.loc == -1:
             from ..polysys import JacobiPolynomials
 
-            return JacobiPolynomials(self.beta - 1, self.alpha - 1, orthonormal=orthonormal)
+            return JacobiPolynomials(self.alpha - 1, self.beta - 1, orthonormal=orthonormal)
         else:
             raise ValueError(f"No polynomial system for this distribution ({self})") 
 

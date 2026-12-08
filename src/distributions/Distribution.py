@@ -1,10 +1,11 @@
+from __future__ import annotations
+
 from abc import ABC, abstractmethod
 from typing import Literal
+from collections.abc import Sequence
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
-
-from ..polysys import PolynomialSystem
 
 
 class Distribution(ABC):
@@ -169,14 +170,14 @@ class Distribution(ABC):
         ...  
 
     @abstractmethod
-    def get_bounds(self, delta: float = 0) -> tuple[np.float64, np.float64]:
+    def get_bounds(self, delta: float = 0, tail: Literal["lower", "upper", "both"] | None = None) -> tuple[np.float64, np.float64]:
         """ 
         Return the bounds of the distribution.
         """
         ...
 
     @abstractmethod
-    def fix_bounds(self, bounds: list[float, float], delta: float = 0) -> "Distribution":
+    def fix_bounds(self, bounds: Sequence[float]) -> "Distribution":
         """ 
         Fix the distribution to have specified bounds.
         """

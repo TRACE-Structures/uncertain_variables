@@ -30,3 +30,13 @@ from .HermitePolynomials import HermitePolynomials
 from .JacobiPolynomials import JacobiPolynomials
 from .LaguerrePolynomials import LaguerrePolynomials
 from .LegendrePolynomials import LegendrePolynomials
+
+__all__ = [
+    "PolynomialSystem",
+    "ChebyshevTPolynomials",
+    "ChebyshevUPolynomials",
+    "HermitePolynomials",
+    "JacobiPolynomials",
+    "LaguerrePolynomials",
+    "LegendrePolynomials",
+]

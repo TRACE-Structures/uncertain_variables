@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import pint
 from typing import Literal
 from collections.abc import Sequence
@@ -7,7 +9,6 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.stats import expon
 
 from .Distribution import Distribution
-from .UniformDistribution import UniformDistribution
 
 
 class ExponentialDistribution(Distribution):
@@ -228,7 +229,7 @@ class ExponentialDistribution(Distribution):
         n: int,
         method: Literal["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"] = "MC", 
         seed: int | None = None,
-    ) -> np.NDArray[np.float64]:
+    ) -> NDArray[np.float64]:
         """
         Return n samples from the exponential distribution.
 
@@ -247,6 +248,8 @@ class ExponentialDistribution(Distribution):
         samples : NDArray[np.float64]
             Generated samples from the exponential distribution.
         """
+        from .UniformDistribution import UniformDistribution
+
         if not isinstance(n, (int, np.integer)):
             raise TypeError("Parameter 'n' (number of samples) must be an integer.")
         if n <= 0 or not np.isfinite(n):
@@ -383,7 +386,7 @@ class ExponentialDistribution(Distribution):
     def get_bounds(
         self,
         delta: float = 0,
-        tail: Literal["lower", "upper", "both"] = "upper",
+        tail: Literal["lower", "upper", "both"] | None = None,
     ) -> tuple[np.float64, np.float64]:
         """
         Return the bounds of the exponential distribution.
@@ -393,7 +396,7 @@ class ExponentialDistribution(Distribution):
         delta : float, default is 0
             Probability mass to exclude from the selected tail(s).
             Must be in [0, 0.5).
-        tail : Literal["lower", "upper", "both"], default is "upper"
+        tail : Literal["lower", "upper", "both"] or None, default is None
             Tail(s) from which to exclude probability mass. If "both",
             delta is excluded from each tail.
 
@@ -408,8 +411,11 @@ class ExponentialDistribution(Distribution):
         if not 0 <= delta < 0.5:
             raise ValueError("Parameter 'delta' must be in [0, 0.5).")
 
-        if tail not in ("lower", "upper", "both"):
-            raise ValueError("Parameter 'tail' must be one of 'lower', 'upper', or 'both'.")
+        if tail is not None and tail not in ("lower", "upper", "both"):
+            raise ValueError("Parameter 'tail' must be one of 'lower', 'upper', 'both', or None.")
+
+        if tail is None:
+            tail = "upper"
 
         if tail == "lower":
             return (self.ppf(delta), self.ppf(1))
@@ -418,48 +424,22 @@ class ExponentialDistribution(Distribution):
         else:
             return (self.ppf(delta), self.ppf(1 - delta))
 
-    def fix_bounds(
-        self,
-        bounds: Sequence[float],
-        delta: float = 0.05,
-    ) -> "ExponentialDistribution":
+    def fix_bounds(self, bounds: Sequence[float] = [0, np.inf]) -> "ExponentialDistribution":
         """
         Fix the exponential distribution to have specified bounds.
 
         Parameters
         ----------
-        bounds : Sequence[float]
+        bounds : Sequence[float], default is [0, np.inf]
             Desired lower and upper bounds of the distribution.
-        delta : float, default is 0.05
-            Tail probability to exclude if the distribution's support is infinite.
-            Must be in (0, 0.5).
 
-        Returns
-        -------
-        new_dist : ExponentialDistribution
-            ExponentialDistribution with specified bounds.
+        Raises
+        ------
+        NotImplementedError
+            The exponential distribution has infinite support, so fixing bounds is not implemented.
         """
-        if not isinstance(bounds, Sequence) or len(bounds) != 2:
-            raise ValueError("Parameter 'bounds' must be a sequence of two numeric values.")
-        if not all(isinstance(b, (int, float, np.integer, np.floating)) for b in bounds):
-            raise TypeError("All elements of 'bounds' must be numeric values.")
-        bounds = np.asarray(bounds, dtype=np.float64)
-
-        if not np.all(np.isfinite(bounds)):
-            raise ValueError("All bounds must be finite.")
-        
-        if bounds[0] >= bounds[1]:
-            raise ValueError("Lower bound must be less than upper bound.")
-
-        if not isinstance(delta, (int, float, np.integer, np.floating)):
-            raise TypeError("Parameter 'delta' must be a numeric value.")
-        delta = np.float64(delta)
-        if not 0 <= delta < 0.5:
-            raise ValueError("Parameter 'delta' must be in [0, 0.5).")
-    
-        lambda_ = -np.log(delta) / (bounds[1] - bounds[0])
-        return ExponentialDistribution(lambda_=lambda_, loc=bounds[0])
-
+        raise NotImplementedError("fix_bounds method for distributions with infinite support is not implemented.")
+                   
     def gpc_dist(self) -> "ExponentialDistribution":
         """ 
         Return the GPC germ distribution for the exponential distribution.
