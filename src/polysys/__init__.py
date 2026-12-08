@@ -1,25 +1,25 @@
 """
 Polynomial systems for polynomial chaos expansions (PCE).
 
-PolynomialSystem(ABC):
+PolynomialSystem
     Abstract base class for univariate polynomial systems.
 
-ChebyshevTPolynomials(PolynomialSystem)
+ChebyshevTPolynomials
     Implementation of Chebyshev polynomials of the first kind.
 
-ChebyshevUPolynomials(PolynomialSystem)
+ChebyshevUPolynomials
     Implementation of Chebyshev polynomials of the second kind.
 
-HermitePolynomials(PolynomialSystem)
+HermitePolynomials
     Implementation of Hermite polynomial system.
 
-JacobiPolynomials(PolynomialSystem)
+JacobiPolynomials
     Implementation of Jacobi polynomial system.
 
-LaguerrePolynomials(PolynomialSystem)
+LaguerrePolynomials
     Implementation of Laguerre polynomial system.
 
-LegendrePolynomials(PolynomialSystem)
+LegendrePolynomials
     Implementation of Legendre polynomial system.
 """
 
@@ -31,7 +31,7 @@ from .JacobiPolynomials import JacobiPolynomials
 from .LaguerrePolynomials import LaguerrePolynomials
 from .LegendrePolynomials import LegendrePolynomials
 
-__all__ = [
+__all__ = (
     "PolynomialSystem",
     "ChebyshevTPolynomials",
     "ChebyshevUPolynomials",
@@ -39,4 +39,4 @@ __all__ = [
     "JacobiPolynomials",
     "LaguerrePolynomials",
     "LegendrePolynomials",
-]
+)

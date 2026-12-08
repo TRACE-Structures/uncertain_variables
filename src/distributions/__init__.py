@@ -1,28 +1,28 @@
 """
 Probability distributions for uncertainty quantification.
 
-Distribution(ABC):
+Distribution
     Abstract class for probability distributions.
 
-ArcsineDistribution(Distribution):
+ArcsineDistribution
     Arcsine probability distribution on a finite interval.
 
-BetaDistribution(Distribution):
+BetaDistribution
     Beta probability distribution on a finite interval.
 
-ExponentialDistribution(Distribution):
+ExponentialDistribution
     Shifted exponential probability distribution.
 
-LogNormalDistribution(Distribution):
+LogNormalDistribution
     Shifted log-normal probability distribution.
 
-NormalDistribution(Distribution):
+NormalDistribution
     Normal (Gaussian) probability distribution.
 
-SemiCircleDistribution(Distribution):
+SemiCircleDistribution
     Wigner semicircle probability distribution.
 
-UniformDistribution(Distribution):
+UniformDistribution
     Continuous uniform distribution on a finite interval.
 """
 
@@ -35,7 +35,7 @@ from .LogNormalDistribution import LogNormalDistribution
 from .SemiCircleDistribution import SemiCircleDistribution
 from .UniformDistribution import UniformDistribution
 
-__all__ = [
+__all__ = (
     "Distribution",
     "ArcsineDistribution",
     "NormalDistribution",
@@ -44,4 +44,4 @@ __all__ = [
     "LogNormalDistribution",
     "SemiCircleDistribution",
     "UniformDistribution",
-]
+)
