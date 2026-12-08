@@ -1,5 +1,6 @@
 import numpy as np
 from numpy.typing import NDArray
+from functools import partial
 
 from scipy.special import jacobi
 from scipy.special import beta as beta_function 
@@ -48,7 +49,7 @@ class JacobiPolynomials(PolynomialSystem):
         super().__init__(orthonormal=bool(orthonormal))
         self.alpha = alpha
         self.beta = beta
-        self.generator = jacobi
+        self.generator = partial(jacobi, alpha=self.alpha, beta=self.beta)
 
     def gpc_distribution(self) -> BetaDistribution:
         """
@@ -59,7 +60,7 @@ class JacobiPolynomials(PolynomialSystem):
         gpc_dist : BetaDistribution
             Beta distribution with parameters (beta+1, alpha+1) on [-1, 1].
         """
-        return BetaDistribution(self.beta+1, self.alpha+1, scale=2, loc=-1)
+        return BetaDistribution(self.alpha + 1, self.beta + 1, scale=2, loc=-1)
 
     def _raw_sqnorm(self, deg: int) -> NDArray[np.float64]:
         """
@@ -79,7 +80,7 @@ class JacobiPolynomials(PolynomialSystem):
             2 ** (self.alpha + self.beta + 1) 
             * beta_function(self.alpha + 1, self.beta + 1)
         )
-        return _probability_sqnorm(self.generator, deg, mass, self.alpha, self.beta)
+        return _probability_sqnorm(self.generator, deg, mass)
 
     def orthonormalize(self) -> "JacobiPolynomials":
         """

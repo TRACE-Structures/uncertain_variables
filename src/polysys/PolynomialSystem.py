@@ -5,8 +5,6 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from ..distributions.Distribution import Distribution
-
 
 def _probability_sqnorm(
     generator: Callable[..., Any],
@@ -177,7 +175,7 @@ class PolynomialSystem(ABC):
         return self._raw_sqnorm(deg)
 
     @abstractmethod
-    def gpc_distribution(self) -> Distribution:
+    def gpc_distribution(self) -> "Distribution":
         """
         Return the probability distribution associated with
         the polynomial system.
