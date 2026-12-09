@@ -1,7 +1,6 @@
 ChebyshevTPolynomials
 =====================
 
-.. automodule:: uncertain_variables.polysys.ChebyshevTPolynomials
+.. autoclass:: uncertain_variables.polysys.ChebyshevTPolynomials
    :members:
    :show-inheritance:
-   :undoc-members:

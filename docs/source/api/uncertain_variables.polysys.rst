@@ -2,9 +2,6 @@ Polysys
 =======
 
 .. automodule:: uncertain_variables.polysys
-   :members:
-   :show-inheritance:
-   :undoc-members:
 
 .. toctree::
    :maxdepth: 1
@@ -16,7 +13,5 @@ Polysys
    uncertain_variables.polysys.JacobiPolynomials
    uncertain_variables.polysys.LaguerrePolynomials
    uncertain_variables.polysys.LegendrePolynomials
-   uncertain_variables.polysys.Monomials
-   uncertain_variables.polysys.NormalizedPolynomials
    uncertain_variables.polysys.PolynomialSystem
 

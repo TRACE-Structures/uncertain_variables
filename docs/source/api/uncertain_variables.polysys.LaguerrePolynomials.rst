@@ -1,7 +1,6 @@
 LaguerrePolynomials
 ===================
 
-.. automodule:: uncertain_variables.polysys.LaguerrePolynomials
+.. autoclass:: uncertain_variables.polysys.LaguerrePolynomials
    :members:
    :show-inheritance:
-   :undoc-members:

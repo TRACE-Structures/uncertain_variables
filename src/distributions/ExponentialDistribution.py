@@ -29,7 +29,7 @@ class ExponentialDistribution(Distribution):
         loc: float = 0,
     ) -> None:
         """
-        Initialize an exponential distribution with rate parameter 'lambda_' 
+        Initialize an exponential distribution with rate parameter 'lambda\\_' 
         and location parameter 'loc' on the interval '[loc, inf)'.
         """
         if not isinstance(lambda_, (int, float, np.integer, np.floating)):
@@ -97,10 +97,13 @@ class ExponentialDistribution(Distribution):
         Returns
         -------
         params : dict[str, np.float64]
-            Distribution parameters {'lambda_': lambda_, 'loc': loc}, where 'lambda_' is 
-            the rate parameter, and 'loc' is the start of the interval.
+            Distribution parameters :code:`{'lambda_': lambda_, 'loc': loc}`, where
+            :code:`lambda_` is the rate parameter, and :code:`loc` is the start
+            of the interval.
         """
-        return {"lambda_": self.lambda_, "loc": self.loc}
+        return {
+            "lambda_": self.lambda_,
+            "loc": self.loc}
 
     def pdf(self, x: ArrayLike) -> NDArray[np.float64]:
         """ 
@@ -324,7 +327,7 @@ class ExponentialDistribution(Distribution):
         Returns
         -------
         scale : np.float64
-            Scale parameter of the exponential distribution (1/lambda_).
+            Scale parameter of the exponential distribution (1 / :code:`lambda_`).
         """
         return self.scale
 

@@ -1,7 +1,6 @@
 UniformDistribution
 ===================
 
-.. automodule:: uncertain_variables.distributions.UniformDistribution
+.. autoclass:: uncertain_variables.distributions.UniformDistribution
    :members:
    :show-inheritance:
-   :undoc-members:

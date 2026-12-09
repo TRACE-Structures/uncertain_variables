@@ -1,0 +1,252 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Run pytest suite",
+			"type": "shell",
+			"command": "/home/imrebalazs/miniforge3/envs/uncertain_variables/bin/python",
+			"args": [
+				"-m",
+				"pytest",
+				"-q"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Diagnose first distribution setup error",
+			"type": "shell",
+			"command": "/home/imrebalazs/miniforge3/envs/uncertain_variables/bin/python",
+			"args": [
+				"-m",
+				"pytest",
+				"tests/test_distributions/test_ArcsineDistribution.py",
+				"-x",
+				"-vv"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Rerun pytest suite",
+			"type": "shell",
+			"command": "/home/imrebalazs/miniforge3/envs/uncertain_variables/bin/python",
+			"args": [
+				"-m",
+				"pytest",
+				"-q"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Final pytest suite",
+			"type": "shell",
+			"command": "/home/imrebalazs/miniforge3/envs/uncertain_variables/bin/python",
+			"args": [
+				"-m",
+				"pytest",
+				"-q"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Audit full test suite",
+			"type": "shell",
+			"command": "/home/imrebalazs/miniforge3/envs/uncertain_variables/bin/python",
+			"args": [
+				"-m",
+				"pytest",
+				"-q"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Audit distribution transforms",
+			"type": "shell",
+			"command": "/home/imrebalazs/miniforge3/envs/uncertain_variables/bin/python",
+			"args": [
+				"-c",
+				"import numpy as np\nfrom uncertain_variables.distributions import *\nclasses=[ArcsineDistribution, BetaDistribution, ExponentialDistribution, LogNormalDistribution, NormalDistribution, SemiCircleDistribution, UniformDistribution]\nfor cls in classes:\n    try:\n        d={'ArcsineDistribution':lambda:ArcsineDistribution(4,1),'BetaDistribution':lambda:BetaDistribution(2,3,4,1),'ExponentialDistribution':lambda:ExponentialDistribution(2,1),'LogNormalDistribution':lambda:LogNormalDistribution(.1,.35,1),'NormalDistribution':lambda:NormalDistribution(2,5),'SemiCircleDistribution':lambda:SemiCircleDistribution(2,1),'UniformDistribution':lambda:UniformDistribution(2,5)}[cls.__name__]()\n        t=d.transform(shift=3,scale=2)\n        print(cls.__name__, 'mean',d.mean(),'var',d.var(),'->',t.mean(),t.var(),'expected',2*d.mean()+3,4*d.var())\n    except Exception as e: print(cls.__name__,type(e).__name__,str(e))"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Probe affine transforms",
+			"type": "shell",
+			"command": "/home/imrebalazs/miniforge3/envs/uncertain_variables/bin/python",
+			"args": [
+				"-c",
+				"from uncertain_variables.distributions import *\nitems=[('arcsine',ArcsineDistribution(4,1)),('beta',BetaDistribution(2,3,4,1)),('exp',ExponentialDistribution(2,1)),('lognormal',LogNormalDistribution(.1,.35,1)),('normal',NormalDistribution(2,5)),('semicircle',SemiCircleDistribution(2,1)),('uniform',UniformDistribution(2,5))]\nfor name,d in items:\n try:\n  t=d.transform(shift=3,scale=2); print(name,repr(d),'->',repr(t),'mean',float(t.mean()),float(2*d.mean()+3),'var',float(t.var()),float(4*d.var()))\n except Exception as e: print(name,type(e).__name__,str(e))"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Run implementation audit",
+			"type": "shell",
+			"command": "/home/imrebalazs/miniforge3/envs/uncertain_variables/bin/python",
+			"args": [
+				"/home/imrebalazs/.copilot/session-state/6b4d1868-8ca2-4e99-a480-6109af3e7c24/files/audit.py"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Run Jacobi tests",
+			"type": "shell",
+			"command": "/home/imrebalazs/miniforge3/envs/uncertain_variables/bin/python",
+			"args": [
+				"-m",
+				"pytest",
+				"tests/test_polysys/test_JacobiPolynomials.py",
+				"tests/test_polysys/test_PolynomialSystem.py",
+				"-q"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Run full suite after Jacobi fix",
+			"type": "shell",
+			"command": "/home/imrebalazs/miniforge3/envs/uncertain_variables/bin/python",
+			"args": [
+				"-m",
+				"pytest",
+				"-q"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Run full tests for base conversion",
+			"type": "shell",
+			"command": "/home/imrebalazs/miniforge3/envs/uncertain_variables/bin/python",
+			"args": [
+				"-m",
+				"pytest",
+				"-q"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Audit base unit conversion",
+			"type": "shell",
+			"command": "/home/imrebalazs/miniforge3/envs/uncertain_variables/bin/python",
+			"args": [
+				"-c",
+				"import numpy as np\nfrom uncertain_variables.distributions import *\nitems=[('normal',NormalDistribution(2,5)),('uniform',UniformDistribution(2,5)),('arcsine',ArcsineDistribution(4,1)),('semicircle',SemiCircleDistribution(2,1)),('beta',BetaDistribution(2,3,4,1)),('exp',ExponentialDistribution(2,1)),('lognormal',LogNormalDistribution(.1,.35,1))]\nfor name,d in items:\n try:\n  c=d.convert_to('m','cm')\n  print(name, repr(c), 'shift', repr(c.get_shift()), 'scale', repr(c.get_scale()), 'mean', repr(c.mean()))\n except Exception as e:\n  print(name,type(e).__name__,str(e))\ntry:\n print('temp',NormalDistribution(20,2).convert_to('degC','K'))\nexcept Exception as e:\n print('temp',type(e).__name__,str(e))"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Run base unit conversion audit",
+			"type": "shell",
+			"command": "/home/imrebalazs/miniforge3/envs/uncertain_variables/bin/python",
+			"args": [
+				"/home/imrebalazs/.copilot/session-state/6b4d1868-8ca2-4e99-a480-6109af3e7c24/files/unit_audit.py"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "test"
+		},
+		{
+			"label": "Build updated API docs",
+			"type": "shell",
+			"command": "/home/imrebalazs/miniforge3/envs/uncertain_variables/bin/python",
+			"args": [
+				"-m",
+				"sphinx",
+				"-W",
+				"--keep-going",
+				"-b",
+				"html",
+				"docs/source",
+				"docs/_build/html"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Rebuild API docs after deduplication",
+			"type": "shell",
+			"command": "/home/imrebalazs/miniforge3/envs/uncertain_variables/bin/python",
+			"args": [
+				"-m",
+				"sphinx",
+				"-b",
+				"html",
+				"docs/source",
+				"docs/_build/html"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Build conf and index docs",
+			"type": "shell",
+			"command": "/home/imrebalazs/miniforge3/envs/uncertain_variables/bin/python",
+			"args": [
+				"-m",
+				"sphinx",
+				"-W",
+				"--keep-going",
+				"-b",
+				"html",
+				"docs/source",
+				"docs/_build/html"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Verify docs build files",
+			"type": "shell",
+			"command": "make",
+			"args": [
+				"-C",
+				"docs",
+				"html"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		},
+		{
+			"label": "Verify docs via Python Sphinx",
+			"type": "shell",
+			"command": "/home/imrebalazs/miniforge3/envs/uncertain_variables/bin/python",
+			"args": [
+				"-m",
+				"sphinx",
+				"-b",
+				"html",
+				"docs/source",
+				"docs/_build/html"
+			],
+			"isBackground": false,
+			"problemMatcher": [],
+			"group": "build"
+		}
+	]
+}

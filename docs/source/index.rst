@@ -1,16 +1,9 @@
 uncertain_variables
 ===================
 
-A Python package for defining and handling variable sets with probability distributions for surrogate modelling and uncertainty quantification applications. The software is built on Elmar Zander's `sglib <https://github.com/ezander/sglib>`_ approach.
-
-- Website: `https://buildchain.ilab.sztaki.hu/ <https://buildchain.ilab.sztaki.hu/>`_
-- Source code: `https://github.com/TRACE-Structures/uncertain_variables <https://github.com/TRACE-Structures/uncertain_variables>`_
-- Bug reports: `https://github.com/TRACE-Structures/uncertain_variables/issues <https://github.com/TRACE-Structures/uncertain_variables/issues>`_
-
-Overview
---------
-
-The ``uncertain_variables`` package provides a comprehensive framework for working with random variables and their probability distributions in the context of uncertainty quantification (UQ) and surrogate modelling. It supports various sampling methods, polynomial chaos expansion (PCE) integration, and distribution transformations.
+``uncertain_variables`` provides probability distributions, named random
+variables, variable sets, and orthogonal polynomial systems for uncertainty
+quantification and surrogate modelling.
 
 Installation
 ------------
@@ -19,110 +12,123 @@ Installation
 
    pip install uncertain-variables
 
-Features
---------
+For a source checkout:
 
-- Multiple Distribution Types: Normal, Uniform, Log-Normal, Beta, Exponential, and Wigner Semicircle distributions
-- Variable Management: Create and manage sets of variables with associated probability distributions
-- Advanced Sampling Methods:
+.. code-block:: bash
 
-  - Monte Carlo (MC)
-  - Quasi-Monte Carlo: Halton, Latin Hypercube (LHS), Sobol sequences
-  - Saltelli sampling for sensitivity analysis
+   git clone https://github.com/TRACE-Structures/uncertain_variables.git
+   cd uncertain_variables
+   pip install -e .
 
-- Polynomial Systems: Support for orthogonal polynomial systems (Legendre, Hermite, Jacobi, Chebyshev, Laguerre)
-- Space Transformations: Convert between parameter space, germ space, and standard normal space
-- Unit Conversion: Built-in support for physical unit conversions using ``pint``
-- GPC Integration: Seamless integration with generalized Polynomial Chaos Expansion methods
+Quick Start
+-----------
 
-Core Components
----------------
+.. code-block:: python
 
-Distribution Classes
-~~~~~~~~~~~~~~~~~~~~
+   from uncertain_variables import NormalDistribution, Variable, VariableSet
 
-The package includes several distribution types in ``distributions.py``:
+   temperature = Variable(
+       name="temperature",
+       dist=NormalDistribution(mu=20, sigma=2),
+   )
 
-- ``NormalDistribution``: Gaussian distribution with mean and standard deviation
-- ``UniformDistribution``: Uniform distribution over [min, max]
-- ``LogNormalDistribution``: Log-normal distribution
-- ``BetaDistribution``: Beta distribution with shape parameters
-- ``ExponentialDistribution``: Exponential distribution with rate parameter
-- ``WignerSemicircleDistribution``: Wigner semicircle distribution
-- ``TranslatedDistribution``: Shifted and scaled version of any base distribution
+   print(temperature.mean())
+   print(temperature.var())
+   print(temperature.sample(10, seed=42))
 
-Each distribution supports:
+   variables = VariableSet([temperature])
+   print(variables.get_variable_names())
+   print(variables.sample(10, method="MC", seed=42))
 
-- Probability density function (``pdf``)
-- Cumulative distribution function (``cdf``)
-- Inverse CDF / Percent point function (``ppf``)
-- Moment calculation (``mean``, ``var``, ``moments``)
-- Sampling (``sample``)
-- Space transformations (``dist2base``, ``base2dist``)
+Core Features
+-------------
 
-Variable Class
-~~~~~~~~~~~~~~
+Distributions
+~~~~~~~~~~~~~
 
-The ``Variable`` class represents a single random or deterministic variable:
+The package provides Normal, Uniform, Log-Normal, Beta, Exponential, Arcsine,
+and Wigner Semicircle distributions.
 
-- Associates a name with a distribution or fixed value
-- Supports physical units with automatic conversion
-- Provides access to distribution properties (mean, variance, pdf, cdf)
-- Enables germ space transformations for polynomial chaos expansions
+Each distribution supports PDF, log-PDF, CDF, PPF, moments, affine
+transformation, sampling, germ-space conversion, moment fitting, bound fitting,
+and unit conversion.
 
-VariableSet Class
-~~~~~~~~~~~~~~~~~
+Variables
+~~~~~~~~~
 
-The ``VariableSet`` class manages collections of variables:
-
-- Add multiple variables with unique names
-- Compute joint statistics (mean vector, variance vector, joint PDF)
-- Generate samples using various methods
-- Filter and create subsets of variables
-- Support polynomial chaos expansion workflows
+``Variable`` associates a name with a probability distribution and an optional
+unit. ``VariableSet`` manages named variables and supports filtering,
+selection, joint density calculations, regular sampling, and Saltelli/Sobol
+sampling.
 
 Polynomial Systems
-~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~
 
-The ``polysys.py`` module implements orthogonal polynomial systems:
+Polynomial systems include:
 
-- ``LegendrePolynomials``: For uniform distributions
-- ``HermitePolynomials``: For normal distributions
-- ``JacobiPolynomials``: For beta distributions
-- ``ChebyshevTPolynomials``: Chebyshev polynomials of the first kind
-- ``ChebyshevUPolynomials``: Chebyshev polynomials of the second kind
-- ``LaguerrePolynomials``: For exponential distributions
+- ``HermitePolynomials`` for standard normal distributions
+- ``LegendrePolynomials`` for uniform distributions on ``[-1, 1]``
+- ``JacobiPolynomials`` for Beta distributions on ``[-1, 1]``
+- ``ChebyshevTPolynomials`` for arcsine distributions on ``[-1, 1]``
+- ``ChebyshevUPolynomials`` for semicircle distributions on ``[-1, 1]``
+- ``LaguerrePolynomials`` for standard exponential distributions
 
-Authors and acknowledgment
---------------------------
+Sampling Methods
+----------------
 
-The code is developed by András Urbanics, Bence Popovics, Emese Vastag, Elmar Zander and Noémi Friedman in the TRACE-Structures group.
+Supported sampling methods are:
 
-This work has been funded by the European Commission Horizon Europe Innovation Action project 101092052 `BUILDCHAIN <https://buildchain-project.eu/>`_.
+- ``MC``: Monte Carlo
+- ``QMC_Halton``: Halton sequence
+- ``QMC_LHS``: Latin hypercube sampling
+- ``QMC_Sobol``: Sobol sequence
 
-License
--------
+Unit Conversion
+---------------
 
-This project is licensed under the GNU General Public License v3.0 (GPL-3.0-only). See the `LICENSE <https://github.com/TRACE-Structures/uncertain_variables/tree/main?tab=GPL-3.0-1-ov-file>`_ file for details.
+Distributions expose ``convert_to(from_unit, to_unit)`` through the base
+distribution implementation. It uses ``pint`` and returns a converted copy:
+
+.. code-block:: python
+
+   from uncertain_variables import UniformDistribution
+
+   uniform = UniformDistribution(a=2, b=5)
+   converted = uniform.convert_to("m", "cm")
+
+   print(converted)  # U(200.00, 500.00)
 
 Related Projects
 ----------------
 
-- `gPCE_model <https://github.com/TRACE-Structures/gPCE_model/>`_: Generalized Polynomial Chaos Expansion
-- `digital_twinning <https://github.com/TRACE-Structures/digital_twinning/>`_: Digital Twinning
+- `gPCE_model <https://github.com/TRACE-Structures/gPCE_model/>`_: generalized
+  Polynomial Chaos Expansion
+- `digital_twinning <https://github.com/TRACE-Structures/digital_twinning/>`_: digital twinning
+- `BUILDCHAIN <https://buildchain-project.eu/>`_: European Commission Horizon
+  Europe Innovation Action project 101092052
+
+Authors and Acknowledgment
+--------------------------
+
+The package was developed by András Urbanics, Bence Popovics, Emese Vastag, Balázs Imre,
+Elmar Zander, and Noémi Friedman in the TRACE-Structures group.
+
+License
+-------
+
+This project is licensed under the GNU General Public License v3.0.
+See the `LICENSE <https://github.com/TRACE-Structures/uncertain_variables/blob/main/LICENSE>`_.
 
 Support
 -------
 
-For issues, questions, or contributions, please refer to the project repository or contact the authors.
+For issues or feature requests, use the
+`GitHub issue tracker <https://github.com/TRACE-Structures/uncertain_variables/issues>`_.
 
+API Reference
+-------------
 
 .. toctree::
-   :caption: uncertain_variables
-   :hidden:
    :maxdepth: 2
 
-   api/uncertain_variables.distributions
-   api/uncertain_variables.polysys
-   api/uncertain_variables.variable
-   api/uncertain_variables.variable_set
+   api/modules

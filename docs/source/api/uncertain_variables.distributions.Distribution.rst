@@ -1,7 +1,6 @@
 Distribution
 ============
 
-.. automodule:: uncertain_variables.distributions.Distribution
+.. autoclass:: uncertain_variables.distributions.Distribution
    :members:
    :show-inheritance:
-   :undoc-members:
