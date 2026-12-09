@@ -1,11 +1,13 @@
 from __future__ import annotations
 
-from typing import Literal, Sequence
+from collections.abc import Sequence
+from typing import Literal
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
 from .distributions.Distribution import Distribution
+from .polysys.PolynomialSystem import PolynomialSystem
 
 
 class Variable:
@@ -53,7 +55,7 @@ class Variable:
         repr_string : str
             String representation of the Variable object.
         """
-        return  "Variable({}, {}, {})".format(self.name, self.dist, self.unit)
+        return  f"Variable({self.name}, {self.dist}, {self.unit})"
 
     def __eq__(self, other) -> bool:
         """ 
@@ -410,7 +412,7 @@ class Variable:
         """
         return self.dist.gpc_dist()
 
-    def get_gpc_polysys(self, orthonormal: bool =True) -> "PolynomialSystem":
+    def get_gpc_polysys(self, orthonormal: bool =True) -> PolynomialSystem:
         """ 
         Return the GPC polynomial system for the variable's distribution.
 

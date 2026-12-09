@@ -1,14 +1,16 @@
 from __future__ import annotations
 
-import pint
-from typing import Literal
 from collections.abc import Sequence
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.stats import expon
 
 from .Distribution import Distribution
+
+if TYPE_CHECKING:
+    from ..polysys.LaguerrePolynomials import LaguerrePolynomials
 
 
 class ExponentialDistribution(Distribution):
@@ -55,9 +57,9 @@ class ExponentialDistribution(Distribution):
         repr_string : str
             String representation of the ExponentialDistribution object.
         """
-        return "Exp({:.2f}), loc={:.2f}".format(self.lambda_, self.loc)
+        return f"Exp({self.lambda_:.2f}), loc={self.loc:.2f}"
     
-    def __eq__(self, other: "ExponentialDistribution") -> bool:
+    def __eq__(self, other: ExponentialDistribution) -> bool:
         """
         Check if two ExponentialDistribution objects are equal.
 
@@ -271,7 +273,7 @@ class ExponentialDistribution(Distribution):
         self,
         shift: float = 0,
         scale: float = 1,
-    ) -> "ExponentialDistribution":
+    ) -> ExponentialDistribution:
         """ 
         Return a translated and scaled exponential distribution.
 
@@ -336,7 +338,7 @@ class ExponentialDistribution(Distribution):
         mean: float = 1,
         var: float | None = None,
         loc: float = 0,
-    ) -> "ExponentialDistribution":
+    ) -> ExponentialDistribution:
         """ 
         Fix the exponential distribution to have specified mean, variance, and location.
 
@@ -427,7 +429,7 @@ class ExponentialDistribution(Distribution):
         else:
             return (self.ppf(delta), self.ppf(1 - delta))
 
-    def fix_bounds(self, bounds: Sequence[float] = [0, np.inf]) -> "ExponentialDistribution":
+    def fix_bounds(self, bounds: Sequence[float] = [0, np.inf]) -> ExponentialDistribution:
         """
         Fix the exponential distribution to have specified bounds.
 
@@ -443,7 +445,7 @@ class ExponentialDistribution(Distribution):
         """
         raise NotImplementedError("fix_bounds method for distributions with infinite support is not implemented.")
                    
-    def gpc_dist(self) -> "ExponentialDistribution":
+    def gpc_dist(self) -> ExponentialDistribution:
         """ 
         Return the GPC germ distribution for the exponential distribution.
 
@@ -454,7 +456,7 @@ class ExponentialDistribution(Distribution):
         """
         return ExponentialDistribution(lambda_=1, loc=0)
 
-    def gpc_polysys(self, orthonormal: bool = True) -> "LaguerrePolynomials":
+    def gpc_polysys(self, orthonormal: bool = True) -> LaguerrePolynomials:
         """ 
         Return the GPC polynomial system for the exponential distribution.
 
@@ -478,7 +480,7 @@ class ExponentialDistribution(Distribution):
         else:
             raise ValueError(f"No polynomial system for this distribution ({self})")
 
-    def copy(self) -> "ExponentialDistribution":
+    def copy(self) -> ExponentialDistribution:
         """ 
         Create a deep copy of the ExponentialDistribution.
 

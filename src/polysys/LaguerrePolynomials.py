@@ -1,6 +1,7 @@
+from __future__ import annotations
+
 import numpy as np
 from numpy.typing import NDArray
-
 from scipy.special import laguerre
 
 from ..distributions import ExponentialDistribution
@@ -55,7 +56,7 @@ class LaguerrePolynomials(PolynomialSystem):
         """
         return _probability_sqnorm(self.generator, deg, 1)
     
-    def orthonormalize(self) -> "LaguerrePolynomials":
+    def orthonormalize(self) -> LaguerrePolynomials:
         """
         Return an orthonormal version of the Laguerre polynomial system.
 

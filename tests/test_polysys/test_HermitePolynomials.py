@@ -2,7 +2,6 @@
 
 import numpy as np
 import pytest
-
 from uncertain_variables.distributions import NormalDistribution
 from uncertain_variables.polysys import HermitePolynomials
 

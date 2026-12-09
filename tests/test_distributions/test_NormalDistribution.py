@@ -2,9 +2,9 @@
 
 import numpy as np
 import pytest
-
 from uncertain_variables.distributions import NormalDistribution, UniformDistribution
 from uncertain_variables.polysys import HermitePolynomials
+
 from .TestDistribution import TestDistribution as DistributionTestClass
 
 

@@ -1,6 +1,7 @@
+from __future__ import annotations
+
 import numpy as np
 from numpy.typing import NDArray
-
 from scipy.special import legendre
 
 from ..distributions import UniformDistribution
@@ -54,7 +55,7 @@ class LegendrePolynomials(PolynomialSystem):
         """
         return _probability_sqnorm(self.generator, deg, 2)
     
-    def orthonormalize(self) -> "LegendrePolynomials":
+    def orthonormalize(self) -> LegendrePolynomials:
         """
         Return an orthonormal version of the Legendre polynomial system.
 

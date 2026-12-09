@@ -1,6 +1,4 @@
-import numpy as np
 import pytest
-
 from uncertain_variables.distributions import BetaDistribution
 from uncertain_variables.polysys import JacobiPolynomials
 

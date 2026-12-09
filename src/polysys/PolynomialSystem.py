@@ -1,9 +1,14 @@
+from __future__ import annotations
+
 from abc import ABC, abstractmethod
 from collections.abc import Callable
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
+
+if TYPE_CHECKING:
+    from ..distributions import Distribution
 
 
 def _probability_sqnorm(
@@ -175,7 +180,7 @@ class PolynomialSystem(ABC):
         return self._raw_sqnorm(deg)
 
     @abstractmethod
-    def gpc_distribution(self) -> "Distribution":
+    def gpc_distribution(self) -> Distribution:
         """
         Return the probability distribution associated with
         the polynomial system.
@@ -190,7 +195,7 @@ class PolynomialSystem(ABC):
         ...
 
     @abstractmethod
-    def orthonormalize(self) -> "PolynomialSystem":
+    def orthonormalize(self) -> PolynomialSystem:
         """
         Abstract method to return an orthonormal version of the polynomial system.
         Subclasses must implement this method.

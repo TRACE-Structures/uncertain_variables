@@ -26,22 +26,22 @@ UniformDistribution
     Continuous uniform distribution on a finite interval.
 """
 
-from .Distribution import Distribution
 from .ArcsineDistribution import ArcsineDistribution
-from .NormalDistribution import NormalDistribution
 from .BetaDistribution import BetaDistribution
+from .Distribution import Distribution
 from .ExponentialDistribution import ExponentialDistribution
 from .LogNormalDistribution import LogNormalDistribution
+from .NormalDistribution import NormalDistribution
 from .SemiCircleDistribution import SemiCircleDistribution
 from .UniformDistribution import UniformDistribution
 
 __all__ = (
-    "Distribution",
     "ArcsineDistribution",
-    "NormalDistribution",
     "BetaDistribution",
+    "Distribution",
     "ExponentialDistribution",
     "LogNormalDistribution",
+    "NormalDistribution",
     "SemiCircleDistribution",
     "UniformDistribution",
 )

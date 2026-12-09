@@ -1,9 +1,11 @@
-import numpy as np
-from numpy.typing import NDArray
+from __future__ import annotations
+
 from functools import partial
 
+import numpy as np
+from numpy.typing import NDArray
+from scipy.special import beta as beta_function
 from scipy.special import jacobi
-from scipy.special import beta as beta_function 
 
 from ..distributions import BetaDistribution
 from .PolynomialSystem import PolynomialSystem, _probability_sqnorm
@@ -82,7 +84,7 @@ class JacobiPolynomials(PolynomialSystem):
         )
         return _probability_sqnorm(self.generator, deg, mass)
 
-    def orthonormalize(self) -> "JacobiPolynomials":
+    def orthonormalize(self) -> JacobiPolynomials:
         """
         Return an orthonormal version of the Jacobi polynomial system.
 

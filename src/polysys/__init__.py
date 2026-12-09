@@ -23,20 +23,20 @@ LegendrePolynomials
     Implementation of Legendre polynomial system.
 """
 
-from .PolynomialSystem import PolynomialSystem
 from .ChebyshevTPolynomials import ChebyshevTPolynomials
 from .ChebyshevUPolynomials import ChebyshevUPolynomials
 from .HermitePolynomials import HermitePolynomials
 from .JacobiPolynomials import JacobiPolynomials
 from .LaguerrePolynomials import LaguerrePolynomials
 from .LegendrePolynomials import LegendrePolynomials
+from .PolynomialSystem import PolynomialSystem
 
 __all__ = (
-    "PolynomialSystem",
     "ChebyshevTPolynomials",
     "ChebyshevUPolynomials",
     "HermitePolynomials",
     "JacobiPolynomials",
     "LaguerrePolynomials",
     "LegendrePolynomials",
+    "PolynomialSystem",
 )

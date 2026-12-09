@@ -1,17 +1,18 @@
 from __future__ import annotations
 
-import pint
-from typing import Literal
 from collections.abc import Sequence
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.stats import uniform
-from scipy.stats.qmc import Halton
+from scipy.stats.qmc import Halton, Sobol
 from scipy.stats.qmc import LatinHypercube as LHS
-from scipy.stats.qmc import Sobol    
 
 from .Distribution import Distribution
+
+if TYPE_CHECKING:
+    from ..polysys.LegendrePolynomials import LegendrePolynomials
 
 
 class UniformDistribution(Distribution):
@@ -64,9 +65,9 @@ class UniformDistribution(Distribution):
         repr_string : str
             String representation of the UniformDistribution object.
         """
-        return "U({:.2f}, {:.2f})".format(self.a, self.b)
+        return f"U({self.a:.2f}, {self.b:.2f})"
     
-    def __eq__(self, other: "UniformDistribution") -> bool:        
+    def __eq__(self, other: UniformDistribution) -> bool:        
         """
         Check if two UniformDistribution objects are equal.
         
@@ -290,7 +291,7 @@ class UniformDistribution(Distribution):
         self,
         shift: float = 0,
         scale: float = 1,
-    ) -> "UniformDistribution":
+    ) -> UniformDistribution:
         """
         Return a translated and scaled uniform distribution.
 
@@ -355,7 +356,7 @@ class UniformDistribution(Distribution):
         self,
         mean: float = 0.5,
         var: float = 1/12,
-    ) -> "UniformDistribution":
+    ) -> UniformDistribution:
         """
         Fix the uniform distribution to have specified mean and variance.
         
@@ -428,7 +429,7 @@ class UniformDistribution(Distribution):
         else:
             return (self.ppf(delta), self.ppf(1 - delta))
     
-    def fix_bounds(self, bounds: Sequence[float]) -> "UniformDistribution":
+    def fix_bounds(self, bounds: Sequence[float]) -> UniformDistribution:
         """
         Fix the uniform distribution to have specified bounds.
 
@@ -456,7 +457,7 @@ class UniformDistribution(Distribution):
 
         return UniformDistribution(a=bounds[0], b=bounds[1])
 
-    def gpc_dist(self) -> "UniformDistribution":
+    def gpc_dist(self) -> UniformDistribution:
         """ 
         Return the GPC germ distribution for the uniform distribution.
 
@@ -467,7 +468,7 @@ class UniformDistribution(Distribution):
         """
         return UniformDistribution(a=-1, b=1)
 
-    def gpc_polysys(self, orthonormal: bool = False) -> "LegendrePolynomials":
+    def gpc_polysys(self, orthonormal: bool = False) -> LegendrePolynomials:
         """ 
         Return the GPC polynomial system for the uniform distribution.
 
@@ -496,7 +497,7 @@ class UniformDistribution(Distribution):
         else: 
             raise ValueError(f"No polynomial system for this distribution ({self})") 
 
-    def copy(self) -> "UniformDistribution":
+    def copy(self) -> UniformDistribution:
         """ 
         Create a deep copy of the UniformDistribution.
 

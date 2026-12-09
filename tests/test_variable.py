@@ -2,7 +2,6 @@
 
 import numpy as np
 import pytest
-
 from uncertain_variables.distributions import (
     NormalDistribution,
     UniformDistribution,
@@ -81,10 +80,10 @@ def test_probability_methods_delegate_to_distribution(variable):
 
 @pytest.mark.parametrize("method", ["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"])
 def test_sample_shape_reproducibility_and_methods(variable, method):
-    samples = variable.sample(20, method=method, seed=42)
-    repeated = variable.sample(20, method=method, seed=42)
+    samples = variable.sample(32, method=method, seed=42)
+    repeated = variable.sample(32, method=method, seed=42)
 
-    assert np.asarray(samples).shape == (20,)
+    assert np.asarray(samples).shape == (32,)
     np.testing.assert_array_equal(samples, repeated)
 
 

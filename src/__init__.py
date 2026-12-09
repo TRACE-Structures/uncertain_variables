@@ -3,9 +3,9 @@ Top-level API for uncertain variables.
 """
 
 from .distributions import (
-    Distribution,
     ArcsineDistribution,
     BetaDistribution,
+    Distribution,
     ExponentialDistribution,
     LogNormalDistribution,
     NormalDistribution,
@@ -13,33 +13,33 @@ from .distributions import (
     UniformDistribution,
 )
 from .polysys import (
-    PolynomialSystem,
     ChebyshevTPolynomials,
     ChebyshevUPolynomials,
     HermitePolynomials,
     JacobiPolynomials,
     LaguerrePolynomials,
     LegendrePolynomials,
+    PolynomialSystem,
 )
 from .variable import Variable
 from .variable_set import VariableSet
 
 __all__ = (
-    "Distribution",
     "ArcsineDistribution",
     "BetaDistribution",
-    "ExponentialDistribution",
-    "LogNormalDistribution",
-    "NormalDistribution",
-    "SemiCircleDistribution",
-    "UniformDistribution",
-    "PolynomialSystem",
     "ChebyshevTPolynomials",
     "ChebyshevUPolynomials",
+    "Distribution",
+    "ExponentialDistribution",
     "HermitePolynomials",
     "JacobiPolynomials",
     "LaguerrePolynomials",
     "LegendrePolynomials",
+    "LogNormalDistribution",
+    "NormalDistribution",
+    "PolynomialSystem",
+    "SemiCircleDistribution",
+    "UniformDistribution",
     "Variable",
     "VariableSet",
 )

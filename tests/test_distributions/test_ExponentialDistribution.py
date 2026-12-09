@@ -2,9 +2,9 @@
 
 import numpy as np
 import pytest
-
 from uncertain_variables.distributions import ExponentialDistribution
 from uncertain_variables.polysys import LaguerrePolynomials
+
 from .TestDistribution import TestDistribution as DistributionTestClass
 
 

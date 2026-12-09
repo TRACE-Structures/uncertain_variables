@@ -1,12 +1,15 @@
 from __future__ import annotations
 
-import pint
 from abc import ABC, abstractmethod
-from typing import Literal
 from collections.abc import Sequence
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
+import pint
 from numpy.typing import ArrayLike, NDArray
+
+if TYPE_CHECKING:
+    from ..polysys.PolynomialSystem import PolynomialSystem
 
 
 class Distribution(ABC):
@@ -139,7 +142,7 @@ class Distribution(ABC):
         self,
         shift: float,
         scale: float,
-    ) -> "Distribution":
+    ) -> Distribution:
         """ 
         Transform the distribution by a shift and scale.
         """
@@ -164,7 +167,7 @@ class Distribution(ABC):
         self,
         mean: float,
         var: float,
-    ) -> "Distribution":
+    ) -> Distribution:
         """ 
         Fix the distribution to have specified mean and variance.
         """
@@ -178,7 +181,7 @@ class Distribution(ABC):
         ...
 
     @abstractmethod
-    def fix_bounds(self, bounds: Sequence[float]) -> "Distribution":
+    def fix_bounds(self, bounds: Sequence[float]) -> Distribution:
         """ 
         Fix the distribution to have specified bounds.
         """
@@ -241,7 +244,7 @@ class Distribution(ABC):
         return NormalDistribution().ppf(self.cdf(y))
 
     @abstractmethod
-    def gpc_dist(self) -> "Distribution":
+    def gpc_dist(self) -> Distribution:
         """
         Return the probability distribution associated with the GPCE germ.
         """
@@ -340,7 +343,7 @@ class Distribution(ABC):
         return self.transform(shift=shift, scale=scale)
 
     @abstractmethod
-    def copy(self) -> "Distribution":
+    def copy(self) -> Distribution:
         """ 
         Create a deep copy of the Distribution.
         """

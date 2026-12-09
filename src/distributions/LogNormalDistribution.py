@@ -1,8 +1,7 @@
 from __future__ import annotations
 
-import pint
-from typing import Literal, NoReturn
 from collections.abc import Sequence
+from typing import Literal, NoReturn
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -67,9 +66,9 @@ class LogNormalDistribution(Distribution):
         repr_string : str
             String representation of the LogNormalDistribution object.
         """   
-        return "LogN({:.2f}, {:.2f}), loc={:.2f}".format(self.mu, self.sigma**2, self.loc)
+        return f"LogN({self.mu:.2f}, {self.sigma**2:.2f}), loc={self.loc:.2f}"
     
-    def __eq__(self, other: "LogNormalDistribution") -> bool:
+    def __eq__(self, other: LogNormalDistribution) -> bool:
         """ 
         Check if two LogNormalDistribution objects are equal.
         
@@ -287,7 +286,7 @@ class LogNormalDistribution(Distribution):
         self,
         shift: float = 0,
         scale: float = 1,
-    ) -> "LogNormalDistribution":
+    ) -> LogNormalDistribution:
         """ 
         Return a translated and scaled log-normal distribution.
 
@@ -353,7 +352,7 @@ class LogNormalDistribution(Distribution):
         mean: float = 1,
         var: float = (np.exp(1) * (np.exp(1) - 1)),
         loc: float = 0,
-    ) -> "LogNormalDistribution":
+    ) -> LogNormalDistribution:
         """ 
         Fix the log-normal distribution to have specified mean, variance, and location.
 
@@ -439,7 +438,7 @@ class LogNormalDistribution(Distribution):
         else:
             return (self.ppf(delta), self.ppf(1 - delta))
 
-    def fix_bounds(self, bounds: Sequence[float] = [0, np.inf]) -> "LogNormalDistribution":
+    def fix_bounds(self, bounds: Sequence[float] = [0, np.inf]) -> LogNormalDistribution:
         """
         Fix the log-normal distribution to have specified bounds.
 
@@ -479,7 +478,7 @@ class LogNormalDistribution(Distribution):
             f"No polynomial system exists for the log-normal distribution ({self})."
         )
 
-    def copy(self) -> "LogNormalDistribution":
+    def copy(self) -> LogNormalDistribution:
         """ 
         Create a deep copy of the LogNormalDistribution.
 

@@ -1,6 +1,7 @@
+from __future__ import annotations
+
 import numpy as np
 from numpy.typing import NDArray
-
 from scipy.special import hermitenorm as hermite
 
 from ..distributions import NormalDistribution
@@ -54,7 +55,7 @@ class HermitePolynomials(PolynomialSystem):
         """
         return _probability_sqnorm(self.generator, deg, np.sqrt(2 * np.pi))
 
-    def orthonormalize(self) -> "HermitePolynomials":
+    def orthonormalize(self) -> HermitePolynomials:
         """
         Return an orthonormal version of the Hermite polynomial system.
 

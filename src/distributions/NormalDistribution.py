@@ -1,14 +1,16 @@
 from __future__ import annotations
 
-import pint
-from typing import Literal
 from collections.abc import Sequence
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.stats import norm
 
 from .Distribution import Distribution
+
+if TYPE_CHECKING:
+    from ..polysys.HermitePolynomials import HermitePolynomials
 
 
 class NormalDistribution(Distribution):
@@ -55,9 +57,9 @@ class NormalDistribution(Distribution):
         repr_string : str
             String representation of the NormalDistribution object.
         """
-        return "N({:.2f}, {:.2f})".format(self.mu, self.sigma)
+        return f"N({self.mu:.2f}, {self.sigma:.2f})"
     
-    def __eq__(self, other: "NormalDistribution") -> bool:
+    def __eq__(self, other: NormalDistribution) -> bool:
         """ 
         Check if two NormalDistribution objects are equal.
         
@@ -271,7 +273,7 @@ class NormalDistribution(Distribution):
         self,
         shift: float = 0,
         scale: float = 1,
-        ) -> "NormalDistribution":
+        ) -> NormalDistribution:
         """ 
         Return a translated and scaled normal distribution.
 
@@ -335,7 +337,7 @@ class NormalDistribution(Distribution):
         self,
         mean: float = 0,
         var: float = 1,
-    ) -> "NormalDistribution":
+    ) -> NormalDistribution:
         """ 
         Fix the normal distribution to have specified mean and variance.
                 
@@ -407,7 +409,7 @@ class NormalDistribution(Distribution):
         else:
             return (self.ppf(delta), self.ppf(1 - delta))
 
-    def fix_bounds(self, bounds: Sequence[float] = [-np.inf, np.inf]) -> "NormalDistribution":
+    def fix_bounds(self, bounds: Sequence[float] = [-np.inf, np.inf]) -> NormalDistribution:
         """ 
         Fix the normal distribution to have specified bounds.
 
@@ -423,7 +425,7 @@ class NormalDistribution(Distribution):
         """
         raise NotImplementedError("The normal distribution has infinite support, so fixing bounds is not implemented.")
     
-    def gpc_dist(self) -> "NormalDistribution":
+    def gpc_dist(self) -> NormalDistribution:
         """ 
         Return the GPC germ distribution for the normal distribution.
 
@@ -434,7 +436,7 @@ class NormalDistribution(Distribution):
         """
         return NormalDistribution(0, 1)
     
-    def gpc_polysys(self, orthonormal: bool = True) -> "HermitePolynomials":
+    def gpc_polysys(self, orthonormal: bool = True) -> HermitePolynomials:
         """ 
         Return the GPC polynomial system for the normal distribution.
         
@@ -458,7 +460,7 @@ class NormalDistribution(Distribution):
         else:
             raise ValueError(f"No polynomial system for this distribution ({self})")
 
-    def copy(self) -> "NormalDistribution":
+    def copy(self) -> NormalDistribution:
         """ 
         Create a deep copy of the NormalDistribution.
 

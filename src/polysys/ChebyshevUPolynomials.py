@@ -1,6 +1,7 @@
+from __future__ import annotations
+
 import numpy as np
 from numpy.typing import NDArray
-
 from scipy.special import chebyu
 
 from ..distributions.SemiCircleDistribution import SemiCircleDistribution
@@ -54,7 +55,7 @@ class ChebyshevUPolynomials(PolynomialSystem):
         """
         return _probability_sqnorm(self.generator, deg, np.pi / 2)
 
-    def orthonormalize(self) -> "ChebyshevUPolynomials":
+    def orthonormalize(self) -> ChebyshevUPolynomials:
         """
         Return an orthonormal version of the second kind Chebyshev polynomial system.
 

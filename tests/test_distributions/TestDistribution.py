@@ -3,6 +3,7 @@ import pytest
 from scipy import integrate
 from scipy.stats import norm
 
+
 class TestDistribution:
     """
     Shared API checks for any Distribution implementation.

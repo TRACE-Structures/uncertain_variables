@@ -2,7 +2,6 @@
 
 import numpy as np
 import pytest
-
 from uncertain_variables.distributions import (
     NormalDistribution,
     UniformDistribution,

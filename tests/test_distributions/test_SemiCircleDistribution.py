@@ -2,9 +2,9 @@
 
 import numpy as np
 import pytest
-
 from uncertain_variables.distributions import SemiCircleDistribution
 from uncertain_variables.polysys import ChebyshevUPolynomials
+
 from .TestDistribution import TestDistribution as DistributionTestClass
 
 

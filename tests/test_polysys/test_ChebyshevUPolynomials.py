@@ -1,5 +1,4 @@
 import numpy as np
-
 from uncertain_variables.distributions import SemiCircleDistribution
 from uncertain_variables.polysys import ChebyshevUPolynomials
 

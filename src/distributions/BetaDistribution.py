@@ -1,14 +1,16 @@
 from __future__ import annotations
 
-import pint
-from typing import Literal
 from collections.abc import Sequence
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.stats import beta
 
 from .Distribution import Distribution
+
+if TYPE_CHECKING:
+    from ..polysys.JacobiPolynomials import JacobiPolynomials
 
 
 class BetaDistribution(Distribution):
@@ -76,9 +78,9 @@ class BetaDistribution(Distribution):
         repr_string : str
             String representation of the BetaDistribution object.
         """
-        return "Beta({:.2f}, {:.2f}), scale={:.2f}, loc={:.2f}".format(self.alpha, self.beta, self.scale, self.loc)
+        return f"Beta({self.alpha:.2f}, {self.beta:.2f}), scale={self.scale:.2f}, loc={self.loc:.2f}"
     
-    def __eq__(self, other: "BetaDistribution") -> bool:
+    def __eq__(self, other: BetaDistribution) -> bool:
         """ 
         Check if two BetaDistribution objects are equal.
         
@@ -297,7 +299,7 @@ class BetaDistribution(Distribution):
         self,
         shift: float = 0,
         scale: float = 1,
-    ) -> "BetaDistribution":
+    ) -> BetaDistribution:
         """ 
         Return a translated and scaled beta distribution.
 
@@ -364,7 +366,7 @@ class BetaDistribution(Distribution):
         var: float,
         scale: float = 1,
         loc: float = 0,
-    ) -> "BetaDistribution":
+    ) -> BetaDistribution:
         """
         Fix the beta distribution to have the specified mean, variance, location, and scale.
 
@@ -463,7 +465,7 @@ class BetaDistribution(Distribution):
         else:
             return (self.ppf(delta), self.ppf(1 - delta))
 
-    def fix_bounds(self, bounds: Sequence[float]) -> "BetaDistribution":
+    def fix_bounds(self, bounds: Sequence[float]) -> BetaDistribution:
         """
         Fix the beta distribution to have specified bounds.
 
@@ -491,7 +493,7 @@ class BetaDistribution(Distribution):
 
         return BetaDistribution(alpha=self.alpha, beta=self.beta, scale=bounds[1] - bounds[0], loc=bounds[0])
 
-    def gpc_dist(self) -> "BetaDistribution":
+    def gpc_dist(self) -> BetaDistribution:
         """ 
         Return the GPC germ distribution for the beta distribution.
 
@@ -502,7 +504,7 @@ class BetaDistribution(Distribution):
         """
         return BetaDistribution(alpha=self.alpha, beta=self.beta, scale=2, loc=-1)
 
-    def gpc_polysys(self, orthonormal: bool = True) -> "JacobiPolynomials":
+    def gpc_polysys(self, orthonormal: bool = True) -> JacobiPolynomials:
         """ 
         Return the GPC polynomial system for the beta distribution.
 
@@ -531,7 +533,7 @@ class BetaDistribution(Distribution):
         else:
             raise ValueError(f"No polynomial system for this distribution ({self})") 
 
-    def copy(self) -> "BetaDistribution":
+    def copy(self) -> BetaDistribution:
         """ 
         Create a deep copy of the BetaDistribution.
 

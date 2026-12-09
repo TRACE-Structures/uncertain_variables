@@ -1,14 +1,16 @@
 from __future__ import annotations
 
-import pint
-from typing import Literal
 from collections.abc import Sequence
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.stats import semicircular
 
 from .Distribution import Distribution
+
+if TYPE_CHECKING:
+    from ..polysys.ChebyshevUPolynomials import ChebyshevUPolynomials
 
 
 class SemiCircleDistribution(Distribution):
@@ -56,7 +58,7 @@ class SemiCircleDistribution(Distribution):
         repr_string : str
             String representation of the SemiCircleDistribution object.
         """
-        return "W({:.2f}), loc({:.2f})".format(self.radius, self.loc)
+        return f"W({self.radius:.2f}), loc({self.loc:.2f})"
     
     def __eq__(self, other) -> bool:
         """
@@ -272,7 +274,7 @@ class SemiCircleDistribution(Distribution):
         self,
         shift: float = 0,
         scale: float = 1,
-    ) -> "SemiCircleDistribution":
+    ) -> SemiCircleDistribution:
         """
         Return a translated and scaled Wigner semicircle distribution.
 
@@ -338,7 +340,7 @@ class SemiCircleDistribution(Distribution):
         self,
         mean: float = 0,
         var: float = 0.25,
-    ) -> "SemiCircleDistribution":
+    ) -> SemiCircleDistribution:
         """ 
         Fix the Wigner semicircle distribution to have specified mean and variance.
 
@@ -413,7 +415,7 @@ class SemiCircleDistribution(Distribution):
         else:
             return (self.ppf(delta), self.ppf(1 - delta))
 
-    def fix_bounds(self, bounds: Sequence[float]) -> "SemiCircleDistribution":
+    def fix_bounds(self, bounds: Sequence[float]) -> SemiCircleDistribution:
         """
         Fix the Wigner semicircle distribution to have specified bounds.
 
@@ -441,7 +443,7 @@ class SemiCircleDistribution(Distribution):
 
         return SemiCircleDistribution(radius=(bounds[1] - bounds[0]) / 2, loc=(bounds[1] + bounds[0]) / 2)
 
-    def gpc_dist(self) -> "SemiCircleDistribution":
+    def gpc_dist(self) -> SemiCircleDistribution:
         """ 
         Return the GPC germ distribution for the Wigner semicircle distribution.
 
@@ -452,7 +454,7 @@ class SemiCircleDistribution(Distribution):
         """
         return SemiCircleDistribution(radius=1)
 
-    def gpc_polysys(self, orthonormal: bool = True) -> "ChebyshevUPolynomials":
+    def gpc_polysys(self, orthonormal: bool = True) -> ChebyshevUPolynomials:
         """ 
         Return the GPC polynomial system for the Wigner semicircle distribution.
                 
@@ -476,7 +478,7 @@ class SemiCircleDistribution(Distribution):
         else:  
             raise ValueError(f"No polynomial system for this distribution ({self})")
 
-    def copy(self) -> "SemiCircleDistribution":
+    def copy(self) -> SemiCircleDistribution:
         """ 
         Create a deep copy of the SemiCircleDistribution.
 

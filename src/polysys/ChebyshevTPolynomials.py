@@ -1,6 +1,7 @@
+from __future__ import annotations
+
 import numpy as np
 from numpy.typing import NDArray
-
 from scipy.special import chebyt
 
 from ..distributions import ArcsineDistribution
@@ -54,7 +55,7 @@ class ChebyshevTPolynomials(PolynomialSystem):
         """
         return _probability_sqnorm(self.generator, deg, np.pi)
 
-    def orthonormalize(self) -> "ChebyshevTPolynomials":
+    def orthonormalize(self) -> ChebyshevTPolynomials:
         """
         Return an orthonormal version of the first kind Chebyshev polynomial system.
 

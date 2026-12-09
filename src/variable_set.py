@@ -1,16 +1,18 @@
 from __future__ import annotations
 
-from typing import Literal
 from collections.abc import Callable, Iterable, Iterator
+from typing import Literal
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
-from SALib.sample import sobol 
+from SALib.sample import sobol
 
+from .distributions.Distribution import Distribution
+from .polysys.PolynomialSystem import PolynomialSystem
 from .variable import Variable
 
 
-class VariableSet():
+class VariableSet:
     """ 
     Set of random variables for uncertainty quantification.
         
@@ -49,7 +51,7 @@ class VariableSet():
         """
         return f"VariableSet(variables={list(self.get_variable_names())})"
 
-    def __eq__(self, other: "VariableSet") -> bool:
+    def __eq__(self, other: VariableSet) -> bool:
         """
         Check if two VariableSet objects are equal.
 
@@ -140,7 +142,7 @@ class VariableSet():
 
         del self.variables[variable_name]
 
-    def update(self, variables: Variable | "VariableSet" | Iterable[Variable]) -> None:
+    def update(self, variables: Variable | VariableSet | Iterable[Variable]) -> None:
         """ 
         Add or replace variables from another VariableSet or dictionary.
 
@@ -162,7 +164,7 @@ class VariableSet():
         else:
             raise TypeError("Parameter 'variables' must be an instance of Variable, VariableSet or Iterable[Variable].")
     
-    def filter(self, condition: Callable) -> "VariableSet":
+    def filter(self, condition: Callable) -> VariableSet:
         """ 
         Create a new VariableSet containing only the variables that satisfy the given condition.
 
@@ -183,7 +185,7 @@ class VariableSet():
                 
         return VariableSet(variables=new_variables.values())
 
-    def select(self, variables: Iterable[str | int], by: str = "name") -> "VariableSet":
+    def select(self, variables: Iterable[str | int], by: str = "name") -> VariableSet:
         """
         Create a new VariableSet containing only the specified variables.
 
@@ -228,7 +230,7 @@ class VariableSet():
 
         return VariableSet(variables=new_variables.values())
 
-    def without(self, variables: Iterable[str | int], by: str = "name") -> "VariableSet":
+    def without(self, variables: Iterable[str | int], by: str = "name") -> VariableSet:
         """
         Create a new VariableSet excluding the specified variables.
 
@@ -365,7 +367,7 @@ class VariableSet():
             Shape is (1, num_points) if marginal is False, otherwise (num_variables, num_points).
         """
         if not isinstance(marginal, (bool, np.bool_)):
-            raise ValueError("Parameter 'marginal' must be a boolean.")
+            raise TypeError("Parameter 'marginal' must be a boolean.")
 
         if np.isscalar(x):
             x = [[x]]
@@ -412,7 +414,7 @@ class VariableSet():
             Shape is (1, num_points) if marginal is False, otherwise (num_variables, num_points).
         """
         if not isinstance(marginal, (bool, np.bool_)):
-            raise ValueError("Parameter 'marginal' must be a boolean.")
+            raise TypeError("Parameter 'marginal' must be a boolean.")
 
         if np.isscalar(x):
             x = [[x]]
@@ -459,7 +461,7 @@ class VariableSet():
             Shape is (1, num_points) if marginal is False, otherwise (num_variables, num_points).
         """
         if not isinstance(marginal, (bool, np.bool_)):
-            raise ValueError("Parameter 'marginal' must be a boolean.")
+            raise TypeError("Parameter 'marginal' must be a boolean.")
 
         if np.isscalar(x):
             x = [[x]]
@@ -728,7 +730,7 @@ class VariableSet():
         """
         return {name: dist.get_bounds(delta=delta, tail=tail) for name, dist in self.variables.items()}
 
-    def get_gpc_dists(self) -> dict[str, "Distribution"]:
+    def get_gpc_dists(self) -> dict[str, Distribution]:
         """
         Return the GPC germ distributions of all variables in the VariableSet.
 
@@ -739,7 +741,7 @@ class VariableSet():
         """
         return {name: dist.get_gpc_dist() for name, dist in self.variables.items()}
 
-    def get_gpc_polysys(self, orthonormal: bool | Iterable[bool] = True) -> dict[str, "PolynomialSystem"]:
+    def get_gpc_polysys(self, orthonormal: bool | Iterable[bool] = True) -> dict[str, PolynomialSystem]:
         """
         Return the GPC polynomial system for all variables in the VariableSet.
 
@@ -897,7 +899,7 @@ class VariableSet():
             y[i, :] = variable.dist_to_germ(x[i])
         return y
 
-    def copy(self) -> "VariableSet":
+    def copy(self) -> VariableSet:
         """
         Create a deep copy of the VariableSet.
 

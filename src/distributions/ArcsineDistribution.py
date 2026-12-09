@@ -1,14 +1,16 @@
 from __future__ import annotations
 
-import pint
-from typing import Literal
 from collections.abc import Sequence
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.stats import arcsine
 
 from .Distribution import Distribution
+
+if TYPE_CHECKING:
+    from ..polysys.ChebyshevTPolynomials import ChebyshevTPolynomials
 
 
 class ArcsineDistribution(Distribution):
@@ -55,9 +57,9 @@ class ArcsineDistribution(Distribution):
         repr_string : str
             String representation of the ArcsineDistribution object.
         """
-        return "Arcsine(scale={:.2f}, loc={:.2f})".format(self.scale, self.loc)
+        return f"Arcsine(scale={self.scale:.2f}, loc={self.loc:.2f})"
 
-    def __eq__(self, other: "ArcsineDistribution") -> bool:
+    def __eq__(self, other: ArcsineDistribution) -> bool:
         """ 
         Check if two ArcsineDistribution objects are equal.
         
@@ -271,7 +273,7 @@ class ArcsineDistribution(Distribution):
         self, 
         shift: float = 0,
         scale: float = 1
-    ) -> "ArcsineDistribution":
+    ) -> ArcsineDistribution:
         """ 
         Return a transformed arcsine distribution.
 
@@ -336,7 +338,7 @@ class ArcsineDistribution(Distribution):
         self,
         mean: float = 0.5,
         var: float = 0.125,
-    ) -> "ArcsineDistribution":
+    ) -> ArcsineDistribution:
         """
         Fix the arcsine distribution to have specified mean and variance.
 
@@ -412,7 +414,7 @@ class ArcsineDistribution(Distribution):
         else:
             return (self.ppf(delta), self.ppf(1 - delta))
     
-    def fix_bounds(self, bounds: Sequence[float]) -> "ArcsineDistribution":
+    def fix_bounds(self, bounds: Sequence[float]) -> ArcsineDistribution:
         """
         Fix the arcsine distribution to have specified bounds.
 
@@ -440,7 +442,7 @@ class ArcsineDistribution(Distribution):
 
         return ArcsineDistribution(scale=bounds[1] - bounds[0], loc=bounds[0])
 
-    def gpc_dist(self) -> "ArcsineDistribution":
+    def gpc_dist(self) -> ArcsineDistribution:
         """ 
         Return the GPC germ distribution for the arcsine distribution.
         
@@ -451,7 +453,7 @@ class ArcsineDistribution(Distribution):
         """          
         return ArcsineDistribution(scale=2, loc=-1)
     
-    def gpc_polysys(self, orthonormal: bool = False) -> "ChebyshevTPolynomials":
+    def gpc_polysys(self, orthonormal: bool = False) -> ChebyshevTPolynomials:
         """ 
         Return the GPC polynomial system for the arcsine distribution.
 
@@ -480,7 +482,7 @@ class ArcsineDistribution(Distribution):
         else:
             raise ValueError(f"No polynomial system for this distribution ({self})") 
 
-    def copy(self) -> "ArcsineDistribution":
+    def copy(self) -> ArcsineDistribution:
         """ 
         Create a deep copy of the ArcsineDistribution.
 
