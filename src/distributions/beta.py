@@ -5,92 +5,107 @@ from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
-from scipy.stats import uniform
-from scipy.stats.qmc import Halton, Sobol
-from scipy.stats.qmc import LatinHypercube as LHS
+from scipy.stats import beta
 
-from .Distribution import Distribution
+from .distribution import Distribution
 
 if TYPE_CHECKING:
-    from ..polysys.LegendrePolynomials import LegendrePolynomials
+    from ..polysys.jacobi import JacobiPolynomials
 
 
-class UniformDistribution(Distribution):
-    """
-    Uniform distribution on a finite interval.
+class BetaDistribution(Distribution):
+    """ 
+    Beta probability distribution on a finite interval.
     
     Attributes
     ----------
-    a : float, default is 0
+    alpha : float
+        First shape parameter of the beta distribution.
+    beta : float
+        Second shape parameter of the beta distribution.
+    scale : float, default is 1
+        Length of the interval.
+    loc : float, default is 0
         Starting point of the interval.
-        
-    b : float, default is 1
-        Endpoint of the interval.
     """
-    
+        
     def __init__(
         self,
-        a: float = 0,
-        b: float = 1,
+        alpha: float,
+        beta: float,
+        scale: float = 1,
+        loc: float = 0,
     ) -> None:
-        """ 
-        Initialize a uniform distribution on the interval '[a, b]'.
         """
-        if not (isinstance(a, (int, float, np.integer, np.floating))):
-            raise TypeError("Parameter 'a' must be a numeric value.")
-        a = np.float64(a)
-        if not np.isfinite(a):
-            raise ValueError("Parameter 'a' must be a finite numeric value.")
+        Initialize a beta distribution with shape parameters 'a' and 'b'
+        on the interval '[loc, loc + scale]'.
+        """
+        if not (isinstance(alpha, (int, float, np.integer, np.floating))):
+            raise TypeError("Parameter 'alpha' must be a numeric value.")
+        alpha = np.float64(alpha)
+        if not np.isfinite(alpha) or alpha <= 0:
+            raise ValueError("Parameter 'alpha' must be a positive finite number.")
 
-        if not (isinstance(b, (int, float, np.integer, np.floating))):
-            raise TypeError("Parameter 'b' must be a numeric value.")
-        b = np.float64(b)
-        if not np.isfinite(b):
-            raise ValueError("Parameter 'b' must be a finite numeric value.")
-        
-        if b <= a:
-            raise ValueError("Parameter 'b' must be greater than 'a'.")
+        if not (isinstance(beta, (int, float, np.integer, np.floating))):
+            raise TypeError("Parameter 'beta' must be a numeric value.")
+        beta = np.float64(beta)
+        if not np.isfinite(beta) or beta <= 0:
+            raise ValueError("Parameter 'beta' must be a positive finite number.")
 
-        self.a = a
-        self.b = b
-        
-        self.scale = b - a
+        if not (isinstance(scale, (int, float, np.integer, np.floating))):
+            raise TypeError("Parameter 'scale' must be a numeric value.")
+        scale = np.float64(scale)
+        if not np.isfinite(scale) or scale <= 0:
+            raise ValueError("Parameter 'scale' must be a positive finite number.")
+
+        if not (isinstance(loc, (int, float, np.integer, np.floating))):
+            raise TypeError("Parameter 'loc' must be a numeric value.")
+        loc = np.float64(loc)
+        if not np.isfinite(loc):
+            raise ValueError("Parameter 'loc' must be a finite number.")
+
+        self.alpha = alpha
+        self.beta = beta
+        self.scale = scale
+        self.loc = loc
 
     def __repr__(self) -> str:
-        """
-        Returns the string representation of the UniformDistribution object.
+        """ 
+        Returns the string representation of the BetaDistribution object.
         
         Returns
         -------
         repr_string : str
-            String representation of the UniformDistribution object.
+            String representation of the BetaDistribution object.
         """
-        return f"U({self.a:.2f}, {self.b:.2f})"
+        return f"Beta({self.alpha:.2f}, {self.beta:.2f}), scale={self.scale:.2f}, loc={self.loc:.2f}"
     
-    def __eq__(self, other: UniformDistribution) -> bool:        
-        """
-        Check if two UniformDistribution objects are equal.
+    def __eq__(self, other: BetaDistribution) -> bool:
+        """ 
+        Check if two BetaDistribution objects are equal.
         
         Parameters
         ----------
-        other : UniformDistribution
-            Another UniformDistribution object to compare with.
+        other : BetaDistribution
+            Another BetaDistribution object to compare with.
             
         Returns
         -------
         is_equal : bool
-            True if the two UniformDistribution objects are equal, False otherwise.
+            True if the two BetaDistribution objects are equal, False otherwise.
         """
-        if not isinstance(other, UniformDistribution):
+        if not isinstance(other, BetaDistribution):
             return False
         
         return (
-            self.a == other.a and
-            self.b == other.b
+            self.alpha == other.alpha and
+            self.beta == other.beta and
+            self.scale == other.scale and
+            self.loc == other.loc
         )
     
     def get_dist_type(self) -> str:
-        """
+        """ 
         Return the type of the distribution.
         
         Returns
@@ -98,32 +113,35 @@ class UniformDistribution(Distribution):
         dist_type : str
             Type of the distribution.
         """
-        return "unif"
+        return "beta"
     
     def get_dist_params(self) -> dict[str, np.float64]:
         """ 
-        Return the parameters of the uniform distribution.
-        
+        Return the parameters of the beta distribution.
+
         Returns
         -------
         params : dict[str, np.float64]
-            Distribution parameters {'a': a, 'b': b}, where 'a' is
-            the lower bound and 'b' is the upper bound of the distribution.
+            Distribution parameters {'alpha': alpha, 'beta': beta, 'scale': scale, 'loc': loc}, where 'alpha' and 'beta' are 
+            the shape parameters of the beta distribution, 'loc' is the start of the interval, 
+            and 'scale' is the length of the interval.
         """
         return {
-            "a": self.a,
-            "b": self.b
+            "alpha": self.alpha,
+            "beta": self.beta,
+            "scale": self.scale,
+            "loc": self.loc
         }
 
     def pdf(self, x: ArrayLike) -> NDArray[np.float64]:
-        """
-        Return the probability density function of the uniform distribution, evaluated at x.
+        """ 
+        Return the probability density function of the beta distribution, evaluated at x.
         
         Parameters
         ----------
         x : ArrayLike
             Points at which to evaluate the PDF.
-            
+                
         Returns
         -------
         y : NDArray[np.float64]
@@ -131,7 +149,7 @@ class UniformDistribution(Distribution):
         """
         if np.isscalar(x):
             x = [x]
-        x = np.asarray(x)
+        x = np.array(x)
 
         if x.ndim != 1:
             raise ValueError("Input points 'x' must be one-dimensional.")
@@ -139,25 +157,25 @@ class UniformDistribution(Distribution):
             raise TypeError("Input points 'x' must be real numbers.")
         x = x.astype(np.float64, copy=False)
 
-        return uniform.pdf(x, loc=self.a, scale=self.scale)
+        return beta.pdf(x, self.alpha, self.beta, scale=self.scale, loc=self.loc)
 
     def cdf(self, x: ArrayLike) -> NDArray[np.float64]:
-        """
-        Return the cumulative distribution function of the uniform distribution, evaluated at x.
+        """ 
+        Return the cumulative distribution function of the beta distribution, evaluated at x.
         
         Parameters
         ----------
         x : ArrayLike
             Points at which to evaluate the CDF.
-
+            
         Returns
         -------
         y : NDArray[np.float64]
-            Cumulative distribution function values at x.
-        """        
+            CDF values at x.
+        """
         if np.isscalar(x):
             x = [x]
-        x = np.asarray(x)
+        x = np.array(x)
 
         if x.ndim != 1:
             raise ValueError("Input points 'x' must be one-dimensional.")
@@ -165,12 +183,12 @@ class UniformDistribution(Distribution):
             raise TypeError("Input points 'x' must be real numbers.")
         x = x.astype(np.float64, copy=False)
 
-        return uniform.cdf(x, loc=self.a, scale=self.scale)
+        return beta.cdf(x, self.alpha, self.beta, scale=self.scale, loc=self.loc)
 
     def ppf(self, y: ArrayLike) -> NDArray[np.float64]:
         """ 
-        Return the percentage point function (inverse of CDF) of the uniform distribution, evaluated at y.
-            
+        Return the percentage point function (inverse of CDF) of the beta distribution, evaluated at y.
+        
         Parameters
         ----------
         y : ArrayLike
@@ -180,10 +198,10 @@ class UniformDistribution(Distribution):
         -------
         x : NDArray[np.float64]
             Percentage point function values evaluated at y.
-        """
+            """
         if np.isscalar(y):
             y = [y]
-        y = np.asarray(y)
+        y = np.array(y)
 
         if y.ndim != 1:
             raise ValueError("Input points 'y' must be one-dimensional.")
@@ -191,51 +209,51 @@ class UniformDistribution(Distribution):
             raise TypeError("Input points 'y' must be real numbers.")
         y = y.astype(np.float64, copy=False)
 
-        return uniform.ppf(y, loc=self.a, scale=self.scale)
+        return beta.ppf(y, self.alpha, self.beta, scale=self.scale, loc=self.loc)
 
     def mean(self) -> np.float64:
-        """
-        Return the mean of the uniform distribution.
-        
+        """ 
+        Return the mean of the beta distribution.
+
         Returns
         -------
         mean : np.float64
-            Mean of the uniform distribution.
-        """    
-        return uniform.mean(loc=self.a, scale=self.scale)
+            Mean of the beta distribution.
+        """
+        return beta.mean(self.alpha, self.beta, scale=self.scale, loc=self.loc)
 
     def var(self) -> np.float64:
-        """
-        Return the variance of the uniform distribution.
+        """ 
+        Return the variance of the beta distribution.
 
         Returns
         -------
         var : np.float64
-            Variance of the uniform distribution.
-        """    
-        return uniform.var(loc=self.a, scale=self.scale)
+            Variance of the beta distribution.
+        """
+        return beta.var(self.alpha, self.beta, scale=self.scale, loc=self.loc)
 
     def skew(self) -> np.float64:
         """ 
-        Return the skewness of the uniform distribution.
+        Return the skewness of the beta distribution.
 
         Returns
         -------
         skew : np.float64
-            Skewness of the uniform distribution.
-        """    
-        return uniform.stats(loc=self.a, scale=self.scale, moments='s')
+            Skewness of the beta distribution.
+        """
+        return beta.stats(self.alpha, self.beta, scale=self.scale, loc=self.loc, moments='s')
 
     def kurt(self) -> np.float64:
         """ 
-        Return the excess kurtosis of the uniform distribution.
+        Return the kurtosis of the beta distribution.
 
         Returns
         -------
         kurt : np.float64
-            Excess kurtosis of the uniform distribution.
-        """    
-        return uniform.stats(loc=self.a, scale=self.scale, moments='k')
+            Kurtosis of the beta distribution.
+        """
+        return beta.stats(self.alpha, self.beta, scale=self.scale, loc=self.loc, moments='k')
 
     def sample(
         self,
@@ -244,7 +262,7 @@ class UniformDistribution(Distribution):
         seed: int | None = None,
     ) -> NDArray[np.float64]:
         """
-        Return n samples from the uniform distribution.
+        Return n samples from the beta distribution.
         
         Parameters
         ----------
@@ -259,8 +277,10 @@ class UniformDistribution(Distribution):
         Returns
         -------
         samples : NDArray[np.float64]
-            Generated samples from the uniform distribution.
+            Generated samples from the beta distribution.
         """
+        from .uniform import UniformDistribution
+
         if not isinstance(n, (int, np.integer)):
             raise TypeError("Parameter 'n' (number of samples) must be an integer.")
         if n <= 0 or not np.isfinite(n):
@@ -272,28 +292,16 @@ class UniformDistribution(Distribution):
         if seed is not None and not isinstance(seed, (int, np.integer)):
             raise TypeError("Parameter 'seed' must be an integer or None.")
 
-        if method == "MC":
-            rng = np.random.default_rng(seed)
-            y = rng.random(n)
-        elif method == "QMC_Halton":
-            sampler = Halton(d=1, seed=seed)
-            y = sampler.random(n).ravel()
-        elif method == "QMC_LHS":
-            sampler = LHS(d=1, seed=seed)
-            y = sampler.random(n).ravel()
-        elif method == "QMC_Sobol":
-            sampler = Sobol(d=1, seed=seed)
-            y = sampler.random(n).ravel()
-
+        y = UniformDistribution(0, 1).sample(n, method, seed=seed)
         return self.ppf(y)
 
     def transform(
         self,
         shift: float = 0,
         scale: float = 1,
-    ) -> UniformDistribution:
-        """
-        Return a translated and scaled uniform distribution.
+    ) -> BetaDistribution:
+        """ 
+        Return a translated and scaled beta distribution.
 
         The transformation is defined as
 
@@ -310,8 +318,8 @@ class UniformDistribution(Distribution):
         
         Returns
         -------
-        new_dist : UniformDistribution
-            Translated and scaled uniform distribution.
+        new_dist : BetaDistribution
+            Translated and scaled beta distribution.
         """
         if not isinstance(shift, (int, float, np.integer, np.floating)):
             raise TypeError("Parameter 'shift' must be a numeric value.")
@@ -324,11 +332,11 @@ class UniformDistribution(Distribution):
         scale = np.float64(scale)
         if not np.isfinite(scale) or scale <= 0:
             raise ValueError("Parameter 'scale' must be a finite positive value.")
+    
+        new_loc = self.loc * scale + shift
+        new_scale = self.scale * scale
 
-        new_a = scale * self.a + shift
-        new_b = scale * self.b + shift
-
-        return UniformDistribution(a=new_a, b=new_b)
+        return BetaDistribution(alpha=self.alpha, beta=self.beta, loc=new_loc, scale=new_scale)
 
     def get_shift(self) -> np.float64:
         """ 
@@ -339,7 +347,7 @@ class UniformDistribution(Distribution):
         shift : np.float64
             Starting point of the interval.
         """
-        return self.a
+        return self.loc
 
     def get_scale(self) -> np.float64:
         """ 
@@ -354,23 +362,29 @@ class UniformDistribution(Distribution):
 
     def fix_moments(
         self,
-        mean: float = 0.5,
-        var: float = 1/12,
-    ) -> UniformDistribution:
+        mean: float,
+        var: float,
+        scale: float = 1,
+        loc: float = 0,
+    ) -> BetaDistribution:
         """
-        Fix the uniform distribution to have specified mean and variance.
-        
+        Fix the beta distribution to have the specified mean, variance, location, and scale.
+
         Parameters
         ----------
-        mean : float, default is 0.5
+        mean : float
             Desired mean of the distribution.
-        var : float, default is 1/12
+        var : float
             Desired positive variance of the distribution.
-            
+        scale : float, default is 1
+            Length of the interval. 
+        loc : float, default is 0
+            Starting point of the interval.
+
         Returns
         -------
-        new_dist : UniformDistribution
-            Uniform distribution with specified mean and variance.
+        new_dist : BetaDistribution
+            Beta distribution with the specified mean, variance, location, and scale.
         """
         if not isinstance(mean, (int, float, np.integer, np.floating)):
             raise TypeError("Parameter 'mean' must be a numeric value.")
@@ -384,9 +398,31 @@ class UniformDistribution(Distribution):
         if not np.isfinite(var) or var <= 0:
             raise ValueError("Parameter 'var' must be a finite positive value.")
 
-        new_a = mean - np.sqrt(3 * var)
-        new_b = mean + np.sqrt(3 * var)
-        return UniformDistribution(a=new_a, b=new_b)
+        if not isinstance(scale, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'scale' must be a numeric value.")
+        scale = np.float64(scale)
+        if not np.isfinite(scale) or scale <= 0:
+            raise ValueError("Parameter 'scale' must be a finite positive value.")
+
+        if not isinstance(loc, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'loc' must be a numeric value.")
+        loc = np.float64(loc)
+        if not np.isfinite(loc):
+            raise ValueError("Parameter 'loc' must be a finite value.")
+
+        m = (mean - loc) / scale
+        v = var / scale**2
+
+        if not 0 < m < 1:
+            raise ValueError("Parameter 'mean' must lie strictly inside the support.")
+        if not 0 < v < m * (1 - m):
+            raise ValueError("Parameter 'var' is incompatible with the beta distribution.")
+
+        temp = m * (1 - m) / v - 1
+        alpha = m * temp
+        beta = (1 - m) * temp
+
+        return BetaDistribution(alpha=alpha, beta=beta, scale=scale, loc=loc)
 
     def get_bounds(
         self,
@@ -394,7 +430,7 @@ class UniformDistribution(Distribution):
         tail: Literal["lower", "upper", "both"] | None = None,
     ) -> tuple[np.float64, np.float64]:
         """
-        Return the bounds of the uniform distribution.
+        Return the bounds of the beta distribution.
 
         Parameters
         ----------
@@ -403,7 +439,7 @@ class UniformDistribution(Distribution):
             Must be in [0, 0.5).
         tail : Literal["lower", "upper", "both"] or None, default is None
             Tail(s) from which to exclude probability mass. If "both",
-            delta is excluded from each tail.
+            delta is excluded from each tail. If None, no tail is excluded.
 
         Returns
         -------
@@ -428,10 +464,10 @@ class UniformDistribution(Distribution):
             return (self.ppf(0), self.ppf(1 - delta))
         else:
             return (self.ppf(delta), self.ppf(1 - delta))
-    
-    def fix_bounds(self, bounds: Sequence[float]) -> UniformDistribution:
+
+    def fix_bounds(self, bounds: Sequence[float]) -> BetaDistribution:
         """
-        Fix the uniform distribution to have specified bounds.
+        Fix the beta distribution to have specified bounds.
 
         Parameters
         ----------
@@ -440,8 +476,8 @@ class UniformDistribution(Distribution):
 
         Returns
         -------
-        new_dist : UniformDistribution
-            UniformDistribution with specified bounds.
+        new_dist : BetaDistribution
+            BetaDistribution with specified bounds.
         """
         if not isinstance(bounds, Sequence) or len(bounds) != 2:
             raise ValueError("Parameter 'bounds' must be a sequence of two numeric values.")
@@ -455,32 +491,32 @@ class UniformDistribution(Distribution):
         if bounds[0] >= bounds[1]:
             raise ValueError("Lower bound must be less than upper bound.")
 
-        return UniformDistribution(a=bounds[0], b=bounds[1])
+        return BetaDistribution(alpha=self.alpha, beta=self.beta, scale=bounds[1] - bounds[0], loc=bounds[0])
 
-    def gpc_dist(self) -> UniformDistribution:
+    def gpc_dist(self) -> BetaDistribution:
         """ 
-        Return the GPC germ distribution for the uniform distribution.
+        Return the GPC germ distribution for the beta distribution.
 
         Returns
         -------
-        germ_dist : UniformDistribution
-            GPC germ distribution.
+        germ_dist : BetaDistribution
+            Beta germ distribution with shape parameters 'alpha' and 'beta' on the standard interval '[-1, 1]'.
         """
-        return UniformDistribution(a=-1, b=1)
+        return BetaDistribution(alpha=self.alpha, beta=self.beta, scale=2, loc=-1)
 
-    def gpc_polysys(self, orthonormal: bool = False) -> LegendrePolynomials:
+    def gpc_polysys(self, orthonormal: bool = True) -> JacobiPolynomials:
         """ 
-        Return the GPC polynomial system for the uniform distribution.
+        Return the GPC polynomial system for the beta distribution.
 
         Parameters
         ----------
-        orthonormal : bool, default is False
+        orthonormal : bool, default is True
             Whether to return an orthonormal polynomial system.
 
         Returns
         -------
-        polysys : LegendrePolynomials
-            GPC polynomial system for the uniform distribution.
+        polysys : JacobiPolynomials
+            GPC polynomial system for the beta distribution.
 
         Raises
         ------
@@ -490,20 +526,21 @@ class UniformDistribution(Distribution):
         if not isinstance(orthonormal, (bool, np.bool_)):
             raise TypeError("Parameter 'orthonormal' must be a boolean value.")
         
-        if self.a == -1 and self.b == 1:
-            from ..polysys import LegendrePolynomials
+        if self.scale == 2 and self.loc == -1:
+            from ..polysys import JacobiPolynomials
 
-            return LegendrePolynomials(orthonormal=orthonormal)
-        else: 
+            return JacobiPolynomials(self.alpha - 1, self.beta - 1, orthonormal=orthonormal)
+        else:
             raise ValueError(f"No polynomial system for this distribution ({self})") 
 
-    def copy(self) -> UniformDistribution:
+    def copy(self) -> BetaDistribution:
         """ 
-        Create a deep copy of the UniformDistribution.
+        Create a deep copy of the BetaDistribution.
 
         Returns
         -------
-        copy_dist : UniformDistribution
-            A new UniformDistribution instance with the same attributes as the current UniformDistribution.
+        copy_dist : BetaDistribution
+            A new BetaDistribution instance with the same attributes as the current BetaDistribution.
         """
-        return UniformDistribution(a=self.a, b=self.b)
+        return BetaDistribution(alpha=self.alpha, beta=self.beta, scale=self.scale, loc=self.loc)
+    

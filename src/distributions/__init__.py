@@ -26,14 +26,14 @@ UniformDistribution
     Continuous uniform distribution on a finite interval.
 """
 
-from .ArcsineDistribution import ArcsineDistribution
-from .BetaDistribution import BetaDistribution
-from .Distribution import Distribution
-from .ExponentialDistribution import ExponentialDistribution
-from .LogNormalDistribution import LogNormalDistribution
-from .NormalDistribution import NormalDistribution
-from .SemiCircleDistribution import SemiCircleDistribution
-from .UniformDistribution import UniformDistribution
+from .arcsine import ArcsineDistribution
+from .beta import BetaDistribution
+from .distribution import Distribution
+from .exponential import ExponentialDistribution
+from .lognormal import LogNormalDistribution
+from .normal import NormalDistribution
+from .semicircle import SemiCircleDistribution
+from .uniform import UniformDistribution
 
 __all__ = (
     "ArcsineDistribution",

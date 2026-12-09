@@ -7,8 +7,8 @@ import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from SALib.sample import sobol
 
-from .distributions.Distribution import Distribution
-from .polysys.PolynomialSystem import PolynomialSystem
+from .distributions.distribution import Distribution
+from .polysys.polynomial_system import PolynomialSystem
 from .variable import Variable
 
 

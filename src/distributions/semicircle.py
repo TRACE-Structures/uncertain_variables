@@ -1,93 +1,84 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Literal, NoReturn
+from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
-from scipy.stats import lognorm
+from scipy.stats import semicircular
 
-from .Distribution import Distribution
+from .distribution import Distribution
+
+if TYPE_CHECKING:
+    from ..polysys import ChebyshevUPolynomials
 
 
-class LogNormalDistribution(Distribution):
+class SemiCircleDistribution(Distribution):
     """ 
-    Log-normal probability distribution.
-    
+    Wigner semicircle probability distribution.
+
     Attributes
     ----------
-    mu : float, default is 0
-        Mean of the underlying normal distribution.
-    sigma : float, default is 1
-        Standard deviation of the underlying normal distribution.
+    radius : float, default is 1
+        Radius of the semicircle.
     loc : float, default is 0
-        Location parameter, starting point of the support.
+        Center of the semicircle.
     """
-    
+
     def __init__(
         self,
-        mu: float = 0,
-        sigma: float = 1,
-        loc: float = 0
+        radius: float = 1,
+        loc: float = 0,
     ) -> None:
-        """ 
-        Initialize a log-normal distribution with parameters with underlying normal distribution mean 'mu', 
-        standard deviation 'sigma', and location 'loc' on the interval '[loc, inf)'.
         """
-        if not isinstance(mu, (int, float, np.integer, np.floating)):
-            raise TypeError("Parameter 'mu' must be a number.")
-        mu = np.float64(mu)
-        if not np.isfinite(mu):
-            raise ValueError("Parameter 'mu' must be a finite number.")
-        
-        if not isinstance(sigma, (int, float, np.integer, np.floating)):
-            raise TypeError("Parameter 'sigma' must be a number.")
-        sigma = np.float64(sigma)
-        if not np.isfinite(sigma) or sigma <= 0:
-            raise ValueError("Parameter 'sigma' must be a finite positive number.")
+        Initialize a Wigner semicircle distribution with 'radius' and 'loc' parameters
+        on the interval '[loc - radius, loc + radius]'.
+        """
+        if not (isinstance(radius, (int, float, np.integer, np.floating))):
+            raise TypeError("Parameter 'radius' must be a numeric value.")
+        radius = np.float64(radius)
+        if not np.isfinite(radius) or radius <= 0:
+            raise ValueError("Parameter 'radius' must be a positive finite number.")
 
-        if not isinstance(loc, (int, float, np.integer, np.floating)):
-            raise TypeError("Parameter 'loc' must be a number.")
+        if not (isinstance(loc, (int, float, np.integer, np.floating))):
+            raise TypeError("Parameter 'loc' must be a numeric value.")
         loc = np.float64(loc)
         if not np.isfinite(loc):
             raise ValueError("Parameter 'loc' must be a finite number.")
-        
-        self.mu = mu
-        self.sigma = sigma
-        self.loc = loc
-        self.scale = np.exp(mu)
 
+        self.radius = radius
+        self.loc = loc
+        
     def __repr__(self) -> str:
         """ 
-        Returns the string representation of the LogNormalDistribution object.
-        
+        Returns the string representation of the SemiCircleDistribution object.
+
         Returns
         -------
         repr_string : str
-            String representation of the LogNormalDistribution object.
-        """   
-        return f"LogN({self.mu:.2f}, {self.sigma**2:.2f}), loc={self.loc:.2f}"
+            String representation of the SemiCircleDistribution object.
+        """
+        return f"W({self.radius:.2f}), loc({self.loc:.2f})"
     
-    def __eq__(self, other: LogNormalDistribution) -> bool:
-        """ 
-        Check if two LogNormalDistribution objects are equal.
-        
+    def __eq__(self, other) -> bool:
+        """
+        Check if two SemiCircleDistribution distributions are equal.
+
         Parameters
         ----------
-        other : LogNormalDistribution
-            Another LogNormalDistribution object to compare with.
-            
+        other : SemiCircleDistribution
+            Another SemiCircleDistribution distribution to compare with.
+
         Returns
         -------
         is_equal : bool
-            True if the two LogNormalDistribution objects are equal, False otherwise.
+            True if the two SemiCircleDistribution objects are equal, False otherwise.
         """
-        if not isinstance(other, LogNormalDistribution):
+        if not isinstance(other, SemiCircleDistribution):
             return False
         
         return (
-            self.mu == other.mu and
-            self.sigma == other.sigma and
+            self.radius == other.radius and
             self.loc == other.loc
         )
     
@@ -100,35 +91,32 @@ class LogNormalDistribution(Distribution):
         dist_type : str
             Type of the distribution.
         """
-        return "lognorm"
+        return "semicircle"
     
     def get_dist_params(self) -> dict[str, np.float64]:
         """ 
-        Return the parameters of the log-normal distribution.
+        Return the parameters of the Wigner semicircle distribution.
 
         Returns
         -------
         params : dict[str, np.float64]
-            Distribution parameters {'mu': mu, 'sigma': sigma, 'loc': loc}, where mu is 
-            the mean of the underlying normal distribution, 
-            'sigma' is the standard deviation of the underlying 
-            normal distribution, and 'loc' is the starting point of the support.
+            Distribution parameters {'radius': radius, 'loc': loc}, where 'radius' is 
+            the radius of the semicircle distribution and 'loc' is the location parameter.
         """
         return {
-            "mu": self.mu,
-            "sigma": self.sigma,
+            "radius": self.radius,
             "loc": self.loc
         }
-
+    
     def pdf(self, x: ArrayLike) -> NDArray[np.float64]:
-        """
-        Return the probability density function of the log-normal distribution, evaluated at x.
-        
+        """ 
+        Return the probability density function of the Wigner semicircle distribution, evaluated at x.
+
         Parameters
         ----------
         x : ArrayLike
             Points at which to evaluate the PDF.
-            
+
         Returns
         -------
         y : NDArray[np.float64]
@@ -143,18 +131,18 @@ class LogNormalDistribution(Distribution):
         if x.dtype.kind not in "iuf":
             raise TypeError("Input points 'x' must be real numbers.")
         x = x.astype(np.float64, copy=False)
-
-        return lognorm.pdf(x, s=self.sigma, scale=self.scale, loc=self.loc)
+        
+        return semicircular.pdf(x, scale=self.radius, loc=self.loc)
 
     def cdf(self, x: ArrayLike) -> NDArray[np.float64]:
         """ 
-        Return the cumulative distribution function of the log-normal distribution, evaluated at x.
-        
+        Return the cumulative distribution function of the Wigner semicircle distribution, evaluated at x.
+
         Parameters
         ----------
         x : ArrayLike
             Points at which to evaluate the CDF.
-            
+
         Returns
         -------
         y : NDArray[np.float64]
@@ -170,17 +158,17 @@ class LogNormalDistribution(Distribution):
             raise TypeError("Input points 'x' must be real numbers.")
         x = x.astype(np.float64, copy=False)
 
-        return lognorm.cdf(x, s=self.sigma, scale=self.scale, loc=self.loc)
+        return semicircular.cdf(x, scale=self.radius, loc=self.loc)
 
     def ppf(self, y: ArrayLike) -> NDArray[np.float64]:
         """ 
-        Return the percentage point function (inverse of CDF) of the log-normal distribution, evaluated at y.
-        
+        Return the percentage point function (inverse of CDF) of the Wigner semicircle distribution, evaluated at y.
+
         Parameters
         ----------
         y : ArrayLike
             Points at which to evaluate the PPF.
-            
+
         Returns
         -------
         x : NDArray[np.float64]
@@ -196,51 +184,51 @@ class LogNormalDistribution(Distribution):
             raise TypeError("Input points 'y' must be real numbers.")
         y = y.astype(np.float64, copy=False)
 
-        return lognorm.ppf(y, s=self.sigma, scale=self.scale, loc=self.loc)
-
+        return semicircular.ppf(y, scale=self.radius, loc=self.loc)
+    
     def mean(self) -> np.float64:
         """ 
-        Return the mean of the log-normal distribution.
-        
+        Return the mean of the Wigner semicircle distribution.
+
         Returns
         -------
         mean : np.float64
-            Mean of the log-normal distribution.
+            Mean of the Wigner semicircle distribution.
         """
-        return lognorm.mean(s=self.sigma, scale=self.scale, loc=self.loc)
-
+        return semicircular.mean(scale=self.radius, loc=self.loc)
+    
     def var(self) -> np.float64:
         """ 
-        Return the variance of the log-normal distribution.
-        
+        Return the variance of the Wigner semicircle distribution.
+
         Returns
         -------
         var : np.float64
-            Variance of the log-normal distribution.
+            Variance of the Wigner semicircle distribution.
         """
-        return lognorm.var(s=self.sigma, scale=self.scale, loc=self.loc)
-
+        return semicircular.var(scale=self.radius, loc=self.loc)
+    
     def skew(self) -> np.float64:
         """ 
-        Return the skewness of the log-normal distribution.
-        
+        Return the skewness of the Wigner semicircle distribution.
+
         Returns
         -------
         skew : np.float64
-            Skewness of the log-normal distribution.
+            Skewness of the Wigner semicircle distribution.
         """
-        return lognorm.stats(s=self.sigma, scale=self.scale, loc=self.loc, moments='s')
-
+        return semicircular.stats(scale=self.radius, loc=self.loc, moments='s')
+    
     def kurt(self) -> np.float64:
         """ 
-        Return the kurtosis of the log-normal distribution.
-        
+        Return the kurtosis of the Wigner semicircle distribution.
+
         Returns
         -------
         kurt : np.float64
-            Kurtosis of the log-normal distribution.
+            Kurtosis of the Wigner semicircle distribution.
         """
-        return lognorm.stats(s=self.sigma, scale=self.scale, loc=self.loc, moments='k')
+        return semicircular.stats(scale=self.radius, loc=self.loc, moments='k')
 
     def sample(
         self,
@@ -249,8 +237,8 @@ class LogNormalDistribution(Distribution):
         seed: int | None = None,
     ) -> NDArray[np.float64]:
         """
-        Return n samples from the log-normal distribution.
-
+        Return n samples from the Wigner semicircle distribution.
+        
         Parameters
         ----------
         n : int
@@ -264,9 +252,9 @@ class LogNormalDistribution(Distribution):
         Returns
         -------
         samples : NDArray[np.float64]
-            Generated samples from the log-normal distribution.
+            Generated samples from the Wigner semicircle distribution.
         """
-        from .UniformDistribution import UniformDistribution
+        from .uniform import UniformDistribution
 
         if not isinstance(n, (int, np.integer)):
             raise TypeError("Parameter 'n' (number of samples) must be an integer.")
@@ -286,9 +274,9 @@ class LogNormalDistribution(Distribution):
         self,
         shift: float = 0,
         scale: float = 1,
-    ) -> LogNormalDistribution:
-        """ 
-        Return a translated and scaled log-normal distribution.
+    ) -> SemiCircleDistribution:
+        """
+        Return a translated and scaled Wigner semicircle distribution.
 
         The transformation is defined as
 
@@ -300,13 +288,14 @@ class LogNormalDistribution(Distribution):
         ----------
         shift : float, default is 0
             Shift to apply to the distribution.
+
         scale : float, default is 1
             Positive scale factor to apply to the distribution.
         
         Returns
         -------
-        new_dist : LogNormalDistribution
-            Translated and scaled log-normal distribution.
+        new_dist : SemiCircleDistribution
+            Translated and scaled Wigner semicircle distribution.
         """
         if not isinstance(shift, (int, float, np.integer, np.floating)):
             raise TypeError("Parameter 'shift' must be a numeric value.")
@@ -319,83 +308,71 @@ class LogNormalDistribution(Distribution):
         scale = np.float64(scale)
         if not np.isfinite(scale) or scale <= 0:
             raise ValueError("Parameter 'scale' must be a finite positive value.")
-
-        new_mu = self.mu + np.log(scale)
-        new_sigma = self.sigma
+    
+        new_radius = self.radius * scale
         new_loc = self.loc * scale + shift
-        return LogNormalDistribution(new_mu, new_sigma, new_loc)
+
+        return SemiCircleDistribution(radius=new_radius, loc=new_loc)
 
     def get_shift(self) -> np.float64:
-        """ 
-        Return the shift of the log-normal distribution, i.e., the location parameter.
+        """
+        Return the center ('loc' parameter) of the Wigner semicircle distribution.
 
         Returns
         -------
         shift : np.float64
-            Location parameter, starting point of the support.
+            Center ('loc' parameter) of the Wigner semicircle distribution.
         """
         return self.loc
 
     def get_scale(self) -> np.float64:
         """ 
-        Return the scale, i.e., the standard deviation of the underlying normal distribution.
+        Return the 'radius' parameter of the Wigner semicircle distribution.
 
         Returns
         -------
         scale : np.float64
-            Standard deviation of the underlying normal distribution.
+            'radius' parameter of the Wigner semicircle distribution.
         """
-        return self.sigma
+        return self.radius
 
     def fix_moments(
         self,
-        mean: float = 1,
-        var: float = (np.exp(1) * (np.exp(1) - 1)),
-        loc: float = 0,
-    ) -> LogNormalDistribution:
+        mean: float = 0,
+        var: float = 0.25,
+    ) -> SemiCircleDistribution:
         """ 
-        Fix the log-normal distribution to have specified mean, variance, and location.
+        Fix the Wigner semicircle distribution to have specified mean and variance.
 
         Parameters
         ----------
-        mean : float, default is 1
+        mean : np.float64, default is 0
             Desired mean of the distribution.
-        var : float, default is exp(1) * (exp(1) - 1)
+            
+        var : np.float64, default is 0.25
             Desired positive variance of the distribution.
-        loc : float, default is 0
-            Location parameter, starting point of the support.
 
         Returns
         -------
-        new_dist : LogNormalDistribution
-            Log-normal distribution with the specified mean, variance, and location.
+        new_dist : SemiCircleDistribution
+            Wigner semicircle distribution with the specified mean and variance.
         """
         if not isinstance(mean, (int, float, np.integer, np.floating)):
             raise TypeError("Parameter 'mean' must be a numeric value.")
         mean = np.float64(mean)
         if not np.isfinite(mean):
-            raise ValueError("Parameter 'mean' must be a finite numeric value.")
+            raise ValueError("Parameter 'mean' must be a finite value.")
 
         if not isinstance(var, (int, float, np.integer, np.floating)):
             raise TypeError("Parameter 'var' must be a numeric value.")
         var = np.float64(var)
         if not np.isfinite(var) or var <= 0:
-            raise ValueError("Parameter 'var' must be a positive finite numeric value.")
+            raise ValueError("Parameter 'var' must be a finite positive value.")
 
-        if not isinstance(loc, (int, float, np.integer, np.floating)):
-            raise TypeError("Parameter 'loc' must be a numeric value.")
-        loc = np.float64(loc)
-        if not np.isfinite(loc):
-            raise ValueError("Parameter 'loc' must be a finite numeric value.")
+        new_radius = np.sqrt(4 * var)
+        new_loc = mean
 
-        if mean <= loc:
-            raise ValueError("Parameter 'mean' must be greater than 'loc'.")
-
-        m = mean - loc
-        new_sigma = np.sqrt(np.log1p(var / m**2))
-        new_mu = np.log(m) - new_sigma**2 / 2
-
-        return LogNormalDistribution(new_mu, new_sigma, loc)
+        return SemiCircleDistribution(radius=new_radius, loc=new_loc)
 
     def get_bounds(
         self,
@@ -403,7 +380,7 @@ class LogNormalDistribution(Distribution):
         tail: Literal["lower", "upper", "both"] | None = None,
     ) -> tuple[np.float64, np.float64]:
         """
-        Return the bounds of the log-normal distribution.
+        Return the bounds of the Wigner semicircle distribution.
 
         Parameters
         ----------
@@ -429,7 +406,7 @@ class LogNormalDistribution(Distribution):
             raise ValueError("Parameter 'tail' must be one of 'lower', 'upper', 'both', or None.")
 
         if tail is None:
-            tail = "upper"
+            tail = "both"
 
         if tail == "lower":
             return (self.ppf(delta), self.ppf(1))
@@ -438,54 +415,76 @@ class LogNormalDistribution(Distribution):
         else:
             return (self.ppf(delta), self.ppf(1 - delta))
 
-    def fix_bounds(self, bounds: Sequence[float] = [0, np.inf]) -> LogNormalDistribution:
+    def fix_bounds(self, bounds: Sequence[float]) -> SemiCircleDistribution:
         """
-        Fix the log-normal distribution to have specified bounds.
+        Fix the Wigner semicircle distribution to have specified bounds.
 
         Parameters
         ----------
-        bounds : Sequence[float], default is [0, np.inf]
-            Desired lower and upper bounds of the distribution.
-
-        Raises
-        ------
-        NotImplementedError
-            The log-normal distribution has infinite support, so fixing bounds is not implemented.
-        """
-        raise NotImplementedError("fix_bounds method for distributions with infinite support is not implemented.")
-
-    def gpc_dist(self) -> NoReturn:
-        """
-        Raises
-        ------
-        ValueError
-            The log-normal distribution has no associated polynomial system
-            and therefore cannot be used as a GPC germ distribution.
-        """
-        raise ValueError(
-            f"No polynomial system exists for the log-normal distribution ({self})."
-        )
-
-    def gpc_polysys(self, orthonormal: bool =True) -> NoReturn:
-        """
-        Raises
-        ------
-        ValueError
-            The log-normal distribution has no associated polynomial system
-            and therefore cannot be used as a GPC germ distribution.
-        """
-        raise ValueError(
-            f"No polynomial system exists for the log-normal distribution ({self})."
-        )
-
-    def copy(self) -> LogNormalDistribution:
-        """ 
-        Create a deep copy of the LogNormalDistribution.
+        bounds : Sequence[float]
+            Lower and upper bounds for the distribution.
 
         Returns
         -------
-        copy_dist : LogNormalDistribution
-            A new LogNormalDistribution instance with the same attributes as the current LogNormalDistribution.
+        new_dist : SemiCircleDistribution
+            SemiCircleDistribution with specified bounds.
         """
-        return LogNormalDistribution(mu=self.mu, sigma=self.sigma, loc=self.loc)
-    
+        if not isinstance(bounds, Sequence) or len(bounds) != 2:
+            raise ValueError("Parameter 'bounds' must be a sequence of two numeric values.")
+        if not all(isinstance(b, (int, float, np.integer, np.floating)) for b in bounds):
+            raise TypeError("All elements of 'bounds' must be numeric values.")
+        bounds = np.asarray(bounds, dtype=np.float64)
+
+        if not np.all(np.isfinite(bounds)):
+            raise ValueError("All bounds must be finite.")
+        
+        if bounds[0] >= bounds[1]:
+            raise ValueError("Lower bound must be less than upper bound.")
+
+        return SemiCircleDistribution(radius=(bounds[1] - bounds[0]) / 2, loc=(bounds[1] + bounds[0]) / 2)
+
+    def gpc_dist(self) -> SemiCircleDistribution:
+        """ 
+        Return the GPC germ distribution for the Wigner semicircle distribution.
+
+        Returns
+        -------
+        germ_dist : SemiCircleDistribution
+            GPC germ distribution.
+        """
+        return SemiCircleDistribution(radius=1)
+
+    def gpc_polysys(self, orthonormal: bool = True) -> ChebyshevUPolynomials:
+        """ 
+        Return the GPC polynomial system for the Wigner semicircle distribution.
+                
+        Returns
+        -------
+        polysys : ChebyshevUPolynomials
+            GPC polynomial system for the Wigner semicircle distribution.
+        
+        Raises
+        ------
+        ValueError
+            If no polynomial system exists for the current distribution.
+        """
+        if not isinstance(orthonormal, (bool, np.bool_)):
+            raise TypeError("Parameter 'orthonormal' must be a boolean value.")
+
+        if self.radius == 1 and self.loc == 0:
+            from ..polysys import ChebyshevUPolynomials
+
+            return ChebyshevUPolynomials(orthonormal=orthonormal)
+        else:  
+            raise ValueError(f"No polynomial system for this distribution ({self})")
+
+    def copy(self) -> SemiCircleDistribution:
+        """ 
+        Create a deep copy of the SemiCircleDistribution.
+
+        Returns
+        -------
+        copy_dist : SemiCircleDistribution
+            A new SemiCircleDistribution instance with the same attributes as the current SemiCircleDistribution.
+        """
+        return SemiCircleDistribution(radius=self.radius, loc=self.loc)

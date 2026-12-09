@@ -5,80 +5,80 @@ from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
-from scipy.stats import norm
+from scipy.stats import arcsine
 
-from .Distribution import Distribution
+from .distribution import Distribution
 
 if TYPE_CHECKING:
-    from ..polysys.HermitePolynomials import HermitePolynomials
+    from ..polysys.chebyshev_t import ChebyshevTPolynomials
 
 
-class NormalDistribution(Distribution):
-    """ 
-    Normal (Gaussian) probability distribution.
+class ArcsineDistribution(Distribution):
+    """
+    Arcsine probability distribution on a finite interval.
     
     Attributes
     ----------
-    mu : float, default is 0
-        Mean of the normal distribution.
-    sigma : float, default is 1
-        Positive standard deviation of the normal distribution.
+    scale : float, default is 1
+        Length of the interval.
+    loc : float, default is 0
+        Starting point of the interval.
     """
-    
+
     def __init__(
         self,
-        mu: float = 0,
-        sigma: float = 1
+        scale: float = 1,
+        loc: float = 0,
     ) -> None:
         """
-        Initialize a normal distribution with parameters 'mu' and 'sigma'.
+        Initialize an arcsine distribution on the interval '[loc, loc + scale]'.
         """
-        if not isinstance(mu, (int, float, np.integer, np.floating)):
-            raise TypeError("Parameter 'mu' must be a number.")
-        mu = np.float64(mu)
-        if not np.isfinite(mu):
-            raise ValueError("Parameter 'mu' must be a finite number.")
-        
-        if not isinstance(sigma, (int, float, np.integer, np.floating)):
-            raise TypeError("Parameter 'sigma' must be a number.")
-        sigma = np.float64(sigma)
-        if not np.isfinite(sigma) or sigma <= 0:
-            raise ValueError("Parameter 'sigma' must be a finite positive number.")
+        if not (isinstance(scale, (int, float, np.integer, np.floating))):
+            raise TypeError("Parameter 'scale' must be a real number.")
+        scale = np.float64(scale)
+        if not np.isfinite(scale) or scale <= 0:
+            raise ValueError("Parameter 'scale' must be a positive finite number.")
 
-        self.mu = mu
-        self.sigma = sigma
+        if not (isinstance(loc, (int, float, np.integer, np.floating))):
+            raise TypeError("Parameter 'loc' must be a real number.")
+        loc = np.float64(loc)
+        if not np.isfinite(loc):
+            raise ValueError("Parameter 'loc' must be a finite number.")
 
+        self.scale = scale
+        self.loc = loc
+    
     def __repr__(self) -> str:
         """ 
-        Returns the string representation of the NormalDistribution object.
-    
+        Returns the string representation of the ArcsineDistribution object.
+        
         Returns
         -------
         repr_string : str
-            String representation of the NormalDistribution object.
+            String representation of the ArcsineDistribution object.
         """
-        return f"N({self.mu:.2f}, {self.sigma:.2f})"
-    
-    def __eq__(self, other: NormalDistribution) -> bool:
+        return f"Arcsine(scale={self.scale:.2f}, loc={self.loc:.2f})"
+
+    def __eq__(self, other: ArcsineDistribution) -> bool:
         """ 
-        Check if two NormalDistribution objects are equal.
+        Check if two ArcsineDistribution objects are equal.
         
         Parameters
         ----------
-        other : NormalDistribution
-            Another NormalDistribution object to compare with.
+        other : ArcsineDistribution
+            Another ArcsineDistribution object to compare with.
             
         Returns
         -------
         is_equal : bool
-            True if the two NormalDistribution objects are equal, False otherwise.
+            True if the two ArcsineDistribution objects are equal, False otherwise.
         """
-        if not isinstance(other, NormalDistribution):
+        if not isinstance(other, ArcsineDistribution):
             return False
         
         return (
-            self.mu == other.mu and
-            self.sigma == other.sigma
+            self.scale == other.scale and
+            self.loc == other.loc
         )
     
     def get_dist_type(self) -> str:
@@ -90,26 +90,26 @@ class NormalDistribution(Distribution):
         dist_type : str
             Type of the distribution.
         """
-        return "norm"
-    
+        return "arcsine"
+
     def get_dist_params(self) -> dict[str, np.float64]:
         """ 
-        Return the parameters of the normal distribution.
+        Return the parameters of the arcsine distribution.
 
         Returns
         -------
         params : dict[str, np.float64]
-            Distribution parameters {'mu': mu, 'sigma': sigma}, where 'mu' is
-            the mean and 'sigma' is the standard deviation of the distribution.
+            Distribution parameters {'scale': scale, 'loc': loc}, where 'scale' is the length of the interval, 
+            and 'loc' is the starting point of the interval.
         """
         return {
-            "mu": self.mu,
-            "sigma": self.sigma
+            "scale": self.scale,
+            "loc": self.loc
         }
-
+        
     def pdf(self, x: ArrayLike) -> NDArray[np.float64]:
         """ 
-        Return the probability density function of the normal distribution, evaluated at x.
+        Return the probability density function of the arcsine distribution, evaluated at x.
         
         Parameters
         ----------
@@ -123,19 +123,19 @@ class NormalDistribution(Distribution):
         """
         if np.isscalar(x):
             x = [x]
-        x = np.asarray(x)
+        x = np.array(x)
 
         if x.ndim != 1:
             raise ValueError("Input points 'x' must be one-dimensional.")
         if x.dtype.kind not in "iuf":
             raise TypeError("Input points 'x' must be real numbers.")
         x = x.astype(np.float64, copy=False)
+        
+        return arcsine.pdf(x, scale=self.scale, loc=self.loc)
 
-        return norm.pdf(x, loc=self.mu, scale=self.sigma)
-    
     def cdf(self, x: ArrayLike) -> NDArray[np.float64]:
         """ 
-        Return the cumulative distribution function of the normal distribution, evaluated at x.
+        Return the cumulative distribution function of the arcsine distribution, evaluated at x.
         
         Parameters
         ----------
@@ -149,7 +149,7 @@ class NormalDistribution(Distribution):
         """
         if np.isscalar(x):
             x = [x]
-        x = np.asarray(x)
+        x = np.array(x)
 
         if x.ndim != 1:
             raise ValueError("Input points 'x' must be one-dimensional.")
@@ -157,17 +157,17 @@ class NormalDistribution(Distribution):
             raise TypeError("Input points 'x' must be real numbers.")
         x = x.astype(np.float64, copy=False)
 
-        return norm.cdf(x, loc=self.mu, scale=self.sigma)
+        return arcsine.cdf(x, scale=self.scale, loc=self.loc)
 
     def ppf(self, y: ArrayLike) -> NDArray[np.float64]:
         """ 
-        Return the percentage point function (inverse of CDF) of the normal distribution, evaluated at y.
-
+        Return the percentage point function (inverse of CDF) of the arcsine distribution, evaluated at y.
+        
         Parameters
         ----------
         y : ArrayLike
             Points at which to evaluate the PPF.
-            
+
         Returns
         -------
         x : NDArray[np.float64]
@@ -175,7 +175,7 @@ class NormalDistribution(Distribution):
         """
         if np.isscalar(y):
             y = [y]
-        y = np.asarray(y)
+        y = np.array(y)
 
         if y.ndim != 1:
             raise ValueError("Input points 'y' must be one-dimensional.")
@@ -183,61 +183,61 @@ class NormalDistribution(Distribution):
             raise TypeError("Input points 'y' must be real numbers.")
         y = y.astype(np.float64, copy=False)
 
-        return norm.ppf(y, loc=self.mu, scale=self.sigma)
+        return arcsine.ppf(y, scale=self.scale, loc=self.loc)
 
     def mean(self) -> np.float64:
         """
-        Return the mean of the normal distribution.
+        Return the mean of the arcsine distribution.
 
         Returns
         -------
         mean : np.float64
-            Mean of the normal distribution.
+            Mean of the arcsine distribution.
         """
-        return norm.mean(loc=self.mu, scale=self.sigma)
+        return arcsine.mean(scale=self.scale, loc=self.loc)
 
     def var(self) -> np.float64:
-        """
-        Return the variance of the normal distribution.
+        """ 
+        Return the variance of the arcsine distribution.
 
         Returns
         -------
         var : np.float64
-            Variance of the normal distribution.
+            Variance of the arcsine distribution.
         """
-        return norm.var(loc=self.mu, scale=self.sigma)
+        return arcsine.var(scale=self.scale, loc=self.loc)
 
     def skew(self) -> np.float64:
         """
-        Return the skewness of the normal distribution.
+        Return the skewness of the arcsine distribution.
 
         Returns
         -------
         skew : np.float64
-            Skewness of the normal distribution.
+            Skewness of the arcsine distribution.
         """
-        return norm.stats(loc=self.mu, scale=self.sigma, moments='s')
+        return arcsine.stats(scale=self.scale, loc=self.loc, moments='s')
 
     def kurt(self) -> np.float64:
         """
-        Return the excess kurtosis of the normal distribution.
+        Return the kurtosis of the arcsine distribution.
 
         Returns
         -------
         kurt : np.float64
-            Excess kurtosis of the normal distribution.
+            Kurtosis of the arcsine distribution.
         """
-        return norm.stats(loc=self.mu, scale=self.sigma, moments='k')
+        return arcsine.stats(scale=self.scale, loc=self.loc, moments='k')
 
     def sample(
         self,
         n: int,
         method: Literal["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"] = "MC", 
-        seed: int | None = None,
+        seed: int | None = None
     ) -> NDArray[np.float64]:
         """
-        Return n samples from the normal distribution.
-
+        Return n samples from the arcsine distribution.
+        
         Parameters
         ----------
         n : int
@@ -251,9 +251,9 @@ class NormalDistribution(Distribution):
         Returns
         -------
         samples : NDArray[np.float64]
-            Generated samples from the normal distribution.
+            Generated samples from the arcsine distribution.
         """
-        from .UniformDistribution import UniformDistribution
+        from .uniform import UniformDistribution
 
         if not isinstance(n, (int, np.integer)):
             raise TypeError("Parameter 'n' (number of samples) must be an integer.")
@@ -270,12 +270,12 @@ class NormalDistribution(Distribution):
         return self.ppf(y)
 
     def transform(
-        self,
+        self, 
         shift: float = 0,
-        scale: float = 1,
-        ) -> NormalDistribution:
+        scale: float = 1
+    ) -> ArcsineDistribution:
         """ 
-        Return a translated and scaled normal distribution.
+        Return a transformed arcsine distribution.
 
         The transformation is defined as
 
@@ -292,8 +292,8 @@ class NormalDistribution(Distribution):
         
         Returns
         -------
-        new_dist : NormalDistribution
-            Translated and scaled normal distribution.
+        new_dist : ArcsineDistribution
+            Transformed arcsine distribution.
         """
         if not isinstance(shift, (int, float, np.integer, np.floating)):
             raise TypeError("Parameter 'shift' must be a numeric value.")
@@ -307,66 +307,71 @@ class NormalDistribution(Distribution):
         if not np.isfinite(scale) or scale <= 0:
             raise ValueError("Parameter 'scale' must be a finite positive value.")
     
-        new_mu = scale * self.mu + shift
-        new_sigma = self.sigma * scale
-        return NormalDistribution(new_mu, new_sigma)
+        new_loc = scale * self.loc + shift
+        new_scale = self.scale * scale
+
+        return ArcsineDistribution(scale=new_scale, loc=new_loc)
 
     def get_shift(self) -> np.float64:
         """ 
-        Return the mean of the normal distribution.
+        Return the starting point of the interval.
 
         Returns
         -------
         shift : np.float64
-            Mean of the normal distribution.
+            Starting point of the interval.
         """
-        return self.mu
+        return self.loc
 
     def get_scale(self) -> np.float64:
         """ 
-        Return the standard deviation of the normal distribution.
+        Return the length of the interval.
 
         Returns
         -------
         scale : np.float64
-            Standard deviation of the normal distribution.
+            Length of the interval.
         """
-        return self.sigma
+        return self.scale
 
     def fix_moments(
         self,
-        mean: float = 0,
-        var: float = 1,
-    ) -> NormalDistribution:
-        """ 
-        Fix the normal distribution to have specified mean and variance.
-                
+        mean: float = 0.5,
+        var: float = 0.125,
+    ) -> ArcsineDistribution:
+        """
+        Fix the arcsine distribution to have specified mean and variance.
+
         Parameters
         ----------
-        mean : float, default is 0
+        mean : float, default: 0.5
             Desired mean of the distribution.
-        var : float, default is 1
+        var : float, default: 0.125
             Desired positive variance of the distribution.
             
         Returns
         -------
-        new_dist : NormalDistribution
-            Normal distribution with specified mean and variance.
+        new_dist : ArcsineDistribution
+            Arcsine distribution with specified mean and variance.
         """
         if not isinstance(mean, (int, float, np.integer, np.floating)):
             raise TypeError("Parameter 'mean' must be a numeric value.")
         mean = np.float64(mean)
         if not np.isfinite(mean):
-            raise ValueError("Parameter 'mean' must be a finite numeric value.")
+            raise ValueError("Parameter 'mean' must be a finite value.")
 
         if not isinstance(var, (int, float, np.integer, np.floating)):
             raise TypeError("Parameter 'var' must be a numeric value.")
         var = np.float64(var)
-        if not np.isfinite(var) or var <= 0:
-            raise ValueError("Parameter 'var' must be a finite positive value.")
+        if not np.isfinite(var):
+            raise ValueError("Parameter 'var' must be a finite value.")
+        if var <= 0:
+            raise ValueError("Parameter 'var' must be a positive value.")
 
-        new_sigma = np.sqrt(var)
-        return NormalDistribution(mean, new_sigma)
+        scale = 2 * np.sqrt(2 * var)
+        loc = mean - scale / 2
+        
+        return ArcsineDistribution(scale=scale, loc=loc)
 
     def get_bounds(
         self,
@@ -374,7 +379,7 @@ class NormalDistribution(Distribution):
         tail: Literal["lower", "upper", "both"] | None = None,
     ) -> tuple[np.float64, np.float64]:
         """
-        Return the bounds of the normal distribution.
+        Return the bounds of the arcsine distribution.
 
         Parameters
         ----------
@@ -383,7 +388,7 @@ class NormalDistribution(Distribution):
             Must be in [0, 0.5).
         tail : Literal["lower", "upper", "both"] or None, default is None
             Tail(s) from which to exclude probability mass. If "both",
-            delta is excluded from each tail.
+            delta is excluded from each tail. If None, no tail is excluded.
 
         Returns
         -------
@@ -408,65 +413,83 @@ class NormalDistribution(Distribution):
             return (self.ppf(0), self.ppf(1 - delta))
         else:
             return (self.ppf(delta), self.ppf(1 - delta))
-
-    def fix_bounds(self, bounds: Sequence[float] = [-np.inf, np.inf]) -> NormalDistribution:
-        """ 
-        Fix the normal distribution to have specified bounds.
+    
+    def fix_bounds(self, bounds: Sequence[float]) -> ArcsineDistribution:
+        """
+        Fix the arcsine distribution to have specified bounds.
 
         Parameters
         ----------
-        bounds : Sequence[float], default is [-np.inf, np.inf]
+        bounds : Sequence[float]
             Lower and upper bounds for the distribution.
-
-        Raises
-        ------
-        NotImplementedError
-            The normal distribution has infinite support, so fixing bounds is not implemented.
-        """
-        raise NotImplementedError("The normal distribution has infinite support, so fixing bounds is not implemented.")
-    
-    def gpc_dist(self) -> NormalDistribution:
-        """ 
-        Return the GPC germ distribution for the normal distribution.
 
         Returns
         -------
-        germ_dist : NormalDistribution
-            GPC germ distribution.
+        new_dist : ArcsineDistribution
+            ArcsineDistribution with specified bounds.
         """
-        return NormalDistribution(0, 1)
-    
-    def gpc_polysys(self, orthonormal: bool = True) -> HermitePolynomials:
+        if not isinstance(bounds, Sequence) or len(bounds) != 2:
+            raise ValueError("Parameter 'bounds' must be a sequence of two numeric values.")
+        if not all(isinstance(b, (int, float, np.integer, np.floating)) for b in bounds):
+            raise TypeError("All elements of 'bounds' must be numeric values.")
+        bounds = np.asarray(bounds, dtype=np.float64)
+
+        if not np.all(np.isfinite(bounds)):
+            raise ValueError("All bounds must be finite.")
+        
+        if bounds[0] >= bounds[1]:
+            raise ValueError("Lower bound must be less than upper bound.")
+
+        return ArcsineDistribution(scale=bounds[1] - bounds[0], loc=bounds[0])
+
+    def gpc_dist(self) -> ArcsineDistribution:
         """ 
-        Return the GPC polynomial system for the normal distribution.
+        Return the GPC germ distribution for the arcsine distribution.
         
         Returns
         -------
-        polysys : HermitePolynomials
-            GPC polynomial system for the normal distribution.
+        germ_dist : ArcsineDistribution
+            GPC germ distribution.
+        """          
+        return ArcsineDistribution(scale=2, loc=-1)
+    
+    def gpc_polysys(self, orthonormal: bool = False) -> ChebyshevTPolynomials:
+        """ 
+        Return the GPC polynomial system for the arcsine distribution.
+
+        Parameters
+        ----------
+        orthonormal : bool, default is False
+            Whether to return an orthonormal polynomial system.
+        
+        Returns
+        -------
+        polysys : ChebyshevTPolynomials
+            GPC polynomial system for the arcsine distribution.
 
         Raises
         ------
         ValueError
             If no polynomial system exists for the current distribution.
-        """
+        """    
         if not isinstance(orthonormal, (bool, np.bool_)):
             raise TypeError("Parameter 'orthonormal' must be a boolean value.")
-    
-        if self.mu == 0 and self.sigma == 1:
-            from ..polysys import HermitePolynomials
+        
+        if self.scale == 2 and self.loc == -1:
+            from ..polysys import ChebyshevTPolynomials
 
-            return HermitePolynomials(orthonormal=orthonormal)
+            return ChebyshevTPolynomials(orthonormal=orthonormal)
         else:
-            raise ValueError(f"No polynomial system for this distribution ({self})")
+            raise ValueError(f"No polynomial system for this distribution ({self})") 
 
-    def copy(self) -> NormalDistribution:
+    def copy(self) -> ArcsineDistribution:
         """ 
-        Create a deep copy of the NormalDistribution.
+        Create a deep copy of the ArcsineDistribution.
 
         Returns
         -------
-        copy_dist : NormalDistribution
-            A new NormalDistribution instance with the same attributes as the current NormalDistribution.
+        copy_dist : ArcsineDistribution
+            A new ArcsineDistribution instance with the same attributes as the current ArcsineDistribution.
         """
-        return NormalDistribution(mu=self.mu, sigma=self.sigma)
+        return ArcsineDistribution(scale=self.scale, loc=self.loc)
+    

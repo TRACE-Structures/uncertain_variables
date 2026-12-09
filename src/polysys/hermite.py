@@ -5,7 +5,7 @@ from numpy.typing import NDArray
 from scipy.special import hermitenorm as hermite
 
 from ..distributions import NormalDistribution
-from .PolynomialSystem import PolynomialSystem, _probability_sqnorm
+from .polynomial_system import PolynomialSystem, _probability_sqnorm
 
 
 class HermitePolynomials(PolynomialSystem):

@@ -1,11 +1,11 @@
-"""Tests for ArcsineDistribution."""
+"""Tests for the arcsine distribution."""
 
 import numpy as np
 import pytest
 from uncertain_variables.distributions import ArcsineDistribution
 from uncertain_variables.polysys import ChebyshevTPolynomials
 
-from .TestDistribution import TestDistribution as DistributionTestClass
+from .distribution_test_base import TestDistribution as DistributionTestClass
 
 
 class TestArcsineDistribution(DistributionTestClass):

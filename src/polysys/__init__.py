@@ -23,13 +23,13 @@ LegendrePolynomials
     Implementation of Legendre polynomial system.
 """
 
-from .ChebyshevTPolynomials import ChebyshevTPolynomials
-from .ChebyshevUPolynomials import ChebyshevUPolynomials
-from .HermitePolynomials import HermitePolynomials
-from .JacobiPolynomials import JacobiPolynomials
-from .LaguerrePolynomials import LaguerrePolynomials
-from .LegendrePolynomials import LegendrePolynomials
-from .PolynomialSystem import PolynomialSystem
+from .chebyshev_t import ChebyshevTPolynomials
+from .chebyshev_u import ChebyshevUPolynomials
+from .hermite import HermitePolynomials
+from .jacobi import JacobiPolynomials
+from .laguerre import LaguerrePolynomials
+from .legendre import LegendrePolynomials
+from .polynomial_system import PolynomialSystem
 
 __all__ = (
     "ChebyshevTPolynomials",

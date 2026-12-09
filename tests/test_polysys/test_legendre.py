@@ -1,3 +1,5 @@
+"""Tests for Legendre polynomials."""
+
 import numpy as np
 from uncertain_variables.distributions import UniformDistribution
 from uncertain_variables.polysys import LegendrePolynomials

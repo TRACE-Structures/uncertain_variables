@@ -1,4 +1,4 @@
-"""Tests for HermitePolynomials."""
+"""Tests for Hermite polynomials."""
 
 import numpy as np
 import pytest

@@ -9,7 +9,7 @@ import pint
 from numpy.typing import ArrayLike, NDArray
 
 if TYPE_CHECKING:
-    from ..polysys.PolynomialSystem import PolynomialSystem
+    from ..polysys.polynomial_system import PolynomialSystem
 
 
 class Distribution(ABC):
@@ -211,7 +211,7 @@ class Distribution(ABC):
             raise TypeError("Input points x must be real numbers.")
         x = x.astype(np.float64, copy=False)
 
-        from .NormalDistribution import NormalDistribution
+        from .normal import NormalDistribution
 
         return self.ppf(NormalDistribution().gpc_dist().cdf(x))
 
@@ -239,7 +239,7 @@ class Distribution(ABC):
             raise TypeError("Input points y must be real numbers.")
         y = y.astype(np.float64, copy=False)
 
-        from .NormalDistribution import NormalDistribution
+        from .normal import NormalDistribution
 
         return NormalDistribution().ppf(self.cdf(y))
 

@@ -5,117 +5,117 @@ from typing import TYPE_CHECKING, Literal
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
-from scipy.stats import arcsine
+from scipy.stats import expon
 
-from .Distribution import Distribution
+from .distribution import Distribution
 
 if TYPE_CHECKING:
-    from ..polysys.ChebyshevTPolynomials import ChebyshevTPolynomials
+    from ..polysys.laguerre import LaguerrePolynomials
 
 
-class ArcsineDistribution(Distribution):
+class ExponentialDistribution(Distribution):
     """
-    Arcsine probability distribution on a finite interval.
-    
+    Exponential probability distribution.
+
     Attributes
     ----------
-    scale : float, default is 1
-        Length of the interval.
+    lambda_ : float, default is 1
+        Positive rate parameter of the exponential distribution.
     loc : float, default is 0
-        Starting point of the interval.
+        Location parameter, starting point of the support.
     """
-
+    
     def __init__(
         self,
-        scale: float = 1,
+        lambda_: float = 1,
         loc: float = 0,
     ) -> None:
         """
-        Initialize an arcsine distribution on the interval '[loc, loc + scale]'.
+        Initialize an exponential distribution with rate parameter 'lambda\\_' 
+        and location parameter 'loc' on the interval '[loc, inf)'.
         """
-        if not (isinstance(scale, (int, float, np.integer, np.floating))):
-            raise TypeError("Parameter 'scale' must be a real number.")
-        scale = np.float64(scale)
-        if not np.isfinite(scale) or scale <= 0:
-            raise ValueError("Parameter 'scale' must be a positive finite number.")
-
-        if not (isinstance(loc, (int, float, np.integer, np.floating))):
-            raise TypeError("Parameter 'loc' must be a real number.")
+        if not isinstance(lambda_, (int, float, np.integer, np.floating)):
+            raise TypeError("lambda_ must be a number.")
+        lambda_ = np.float64(lambda_)
+        if lambda_ <= 0:
+            raise ValueError("lambda_ must be a positive number.")
+        
+        if not isinstance(loc, (int, float, np.integer, np.floating)):
+            raise TypeError("loc must be a number.")
         loc = np.float64(loc)
-        if not np.isfinite(loc):
-            raise ValueError("Parameter 'loc' must be a finite number.")
-
-        self.scale = scale
+        
+        self.lambda_ = lambda_
+        self.scale = 1 / lambda_
         self.loc = loc
-    
+
     def __repr__(self) -> str:
         """ 
-        Returns the string representation of the ArcsineDistribution object.
-        
+        Returns the string representation of the ExponentialDistribution object.
+
         Returns
         -------
         repr_string : str
-            String representation of the ArcsineDistribution object.
+            String representation of the ExponentialDistribution object.
         """
-        return f"Arcsine(scale={self.scale:.2f}, loc={self.loc:.2f})"
+        return f"Exp({self.lambda_:.2f}), loc={self.loc:.2f}"
+    
+    def __eq__(self, other: ExponentialDistribution) -> bool:
+        """
+        Check if two ExponentialDistribution objects are equal.
 
-    def __eq__(self, other: ArcsineDistribution) -> bool:
-        """ 
-        Check if two ArcsineDistribution objects are equal.
-        
         Parameters
         ----------
-        other : ArcsineDistribution
-            Another ArcsineDistribution object to compare with.
-            
+        other : ExponentialDistribution
+            Another ExponentialDistribution object to compare with.
+
         Returns
         -------
         is_equal : bool
-            True if the two ArcsineDistribution objects are equal, False otherwise.
+            True if the two ExponentialDistribution objects are equal, False otherwise.
         """
-        if not isinstance(other, ArcsineDistribution):
+        if not isinstance(other, ExponentialDistribution):
             return False
         
         return (
-            self.scale == other.scale and
+            self.lambda_ == other.lambda_ and
             self.loc == other.loc
         )
     
     def get_dist_type(self) -> str:
-        """ 
+        """
         Return the type of the distribution.
-        
+
         Returns
         -------
-        dist_type : str
+        type_string : str
             Type of the distribution.
         """
-        return "arcsine"
-
+        return "exp"
+    
     def get_dist_params(self) -> dict[str, np.float64]:
-        """ 
-        Return the parameters of the arcsine distribution.
+        """
+        Return the parameters of the exponential distribution.
 
         Returns
         -------
         params : dict[str, np.float64]
-            Distribution parameters {'scale': scale, 'loc': loc}, where 'scale' is the length of the interval, 
-            and 'loc' is the starting point of the interval.
+            Distribution parameters :code:`{'lambda_': lambda_, 'loc': loc}`, where
+            :code:`lambda_` is the rate parameter, and :code:`loc` is the start
+            of the interval.
         """
         return {
-            "scale": self.scale,
-            "loc": self.loc
-        }
-        
+            "lambda_": self.lambda_,
+            "loc": self.loc}
+
     def pdf(self, x: ArrayLike) -> NDArray[np.float64]:
         """ 
-        Return the probability density function of the arcsine distribution, evaluated at x.
-        
+        Return the probability density function of the exponential distribution, evaluated at x.
+
         Parameters
         ----------
         x : ArrayLike
             Points at which to evaluate the PDF.
-            
+
         Returns
         -------
         y : NDArray[np.float64]
@@ -123,25 +123,25 @@ class ArcsineDistribution(Distribution):
         """
         if np.isscalar(x):
             x = [x]
-        x = np.array(x)
+        x = np.asarray(x)
 
         if x.ndim != 1:
             raise ValueError("Input points 'x' must be one-dimensional.")
         if x.dtype.kind not in "iuf":
             raise TypeError("Input points 'x' must be real numbers.")
         x = x.astype(np.float64, copy=False)
-        
-        return arcsine.pdf(x, scale=self.scale, loc=self.loc)
+    
+        return expon.pdf(x, scale=self.scale, loc=self.loc)
 
     def cdf(self, x: ArrayLike) -> NDArray[np.float64]:
         """ 
-        Return the cumulative distribution function of the arcsine distribution, evaluated at x.
-        
+        Return the cumulative distribution function (CDF) of the exponential distribution, evaluated at x.
+
         Parameters
         ----------
         x : ArrayLike
             Points at which to evaluate the CDF.
-            
+
         Returns
         -------
         y : NDArray[np.float64]
@@ -149,20 +149,20 @@ class ArcsineDistribution(Distribution):
         """
         if np.isscalar(x):
             x = [x]
-        x = np.array(x)
+        x = np.asarray(x)
 
         if x.ndim != 1:
             raise ValueError("Input points 'x' must be one-dimensional.")
         if x.dtype.kind not in "iuf":
             raise TypeError("Input points 'x' must be real numbers.")
         x = x.astype(np.float64, copy=False)
-
-        return arcsine.cdf(x, scale=self.scale, loc=self.loc)
+        
+        return expon.cdf(x, scale=self.scale, loc=self.loc)
 
     def ppf(self, y: ArrayLike) -> NDArray[np.float64]:
         """ 
-        Return the percentage point function (inverse of CDF) of the arcsine distribution, evaluated at y.
-        
+        Return the percentage point function (inverse of CDF) of the exponential distribution, evaluated at y.
+
         Parameters
         ----------
         y : ArrayLike
@@ -175,7 +175,7 @@ class ArcsineDistribution(Distribution):
         """
         if np.isscalar(y):
             y = [y]
-        y = np.array(y)
+        y = np.asarray(y)
 
         if y.ndim != 1:
             raise ValueError("Input points 'y' must be one-dimensional.")
@@ -183,61 +183,61 @@ class ArcsineDistribution(Distribution):
             raise TypeError("Input points 'y' must be real numbers.")
         y = y.astype(np.float64, copy=False)
 
-        return arcsine.ppf(y, scale=self.scale, loc=self.loc)
+        return expon.ppf(y, scale=self.scale, loc=self.loc)
 
     def mean(self) -> np.float64:
-        """
-        Return the mean of the arcsine distribution.
+        """ 
+        Return the mean of the exponential distribution.
 
         Returns
         -------
         mean : np.float64
-            Mean of the arcsine distribution.
+            Mean of the exponential distribution.
         """
-        return arcsine.mean(scale=self.scale, loc=self.loc)
+        return expon.mean(scale=self.scale, loc=self.loc)
 
     def var(self) -> np.float64:
         """ 
-        Return the variance of the arcsine distribution.
+        Return the variance of the exponential distribution.
 
         Returns
         -------
         var : np.float64
-            Variance of the arcsine distribution.
+            Variance of the exponential distribution.
         """
-        return arcsine.var(scale=self.scale, loc=self.loc)
+        return expon.var(scale=self.scale, loc=self.loc)
 
     def skew(self) -> np.float64:
-        """
-        Return the skewness of the arcsine distribution.
+        """ 
+        Return the skewness of the exponential distribution.
 
         Returns
         -------
         skew : np.float64
-            Skewness of the arcsine distribution.
+            Skewness of the exponential distribution.
         """
-        return arcsine.stats(scale=self.scale, loc=self.loc, moments='s')
+        return expon.stats(scale=self.scale, loc=self.loc, moments='s')
 
     def kurt(self) -> np.float64:
-        """
-        Return the kurtosis of the arcsine distribution.
+        """ 
+        Return the kurtosis of the exponential distribution.
 
         Returns
         -------
         kurt : np.float64
-            Kurtosis of the arcsine distribution.
+            Kurtosis of the exponential distribution.
         """
-        return arcsine.stats(scale=self.scale, loc=self.loc, moments='k')
+        return expon.stats(scale=self.scale, loc=self.loc, moments='k')
 
     def sample(
         self,
         n: int,
         method: Literal["MC", "QMC_Halton", "QMC_LHS", "QMC_Sobol"] = "MC", 
-        seed: int | None = None
+        seed: int | None = None,
     ) -> NDArray[np.float64]:
         """
-        Return n samples from the arcsine distribution.
-        
+        Return n samples from the exponential distribution.
+
         Parameters
         ----------
         n : int
@@ -251,9 +251,9 @@ class ArcsineDistribution(Distribution):
         Returns
         -------
         samples : NDArray[np.float64]
-            Generated samples from the arcsine distribution.
+            Generated samples from the exponential distribution.
         """
-        from .UniformDistribution import UniformDistribution
+        from .uniform import UniformDistribution
 
         if not isinstance(n, (int, np.integer)):
             raise TypeError("Parameter 'n' (number of samples) must be an integer.")
@@ -270,19 +270,19 @@ class ArcsineDistribution(Distribution):
         return self.ppf(y)
 
     def transform(
-        self, 
+        self,
         shift: float = 0,
-        scale: float = 1
-    ) -> ArcsineDistribution:
+        scale: float = 1,
+    ) -> ExponentialDistribution:
         """ 
-        Return a transformed arcsine distribution.
+        Return a translated and scaled exponential distribution.
 
         The transformation is defined as
 
         Y = scale * X + shift,
 
         where X is the original random variable.
-    
+
         Parameters
         ----------
         shift : float, default is 0
@@ -292,8 +292,8 @@ class ArcsineDistribution(Distribution):
         
         Returns
         -------
-        new_dist : ArcsineDistribution
-            Transformed arcsine distribution.
+        new_dist : ExponentialDistribution
+            Translated and scaled exponential distribution.
         """
         if not isinstance(shift, (int, float, np.integer, np.floating)):
             raise TypeError("Parameter 'shift' must be a numeric value.")
@@ -306,53 +306,55 @@ class ArcsineDistribution(Distribution):
         scale = np.float64(scale)
         if not np.isfinite(scale) or scale <= 0:
             raise ValueError("Parameter 'scale' must be a finite positive value.")
-    
-        new_loc = scale * self.loc + shift
-        new_scale = self.scale * scale
 
-        return ArcsineDistribution(scale=new_scale, loc=new_loc)
+        new_loc = scale * self.loc + shift
+        new_lambda = self.lambda_ / scale
+        return ExponentialDistribution(lambda_=new_lambda, loc=new_loc)
 
     def get_shift(self) -> np.float64:
         """ 
-        Return the starting point of the interval.
+        Return the shift of the exponential distribution, i.e., the location parameter.
 
         Returns
         -------
         shift : np.float64
-            Starting point of the interval.
+            Location parameter, starting point of the support.
         """
         return self.loc
 
     def get_scale(self) -> np.float64:
         """ 
-        Return the length of the interval.
+        Return the scale of the exponential distribution.
 
         Returns
         -------
         scale : np.float64
-            Length of the interval.
+            Scale parameter of the exponential distribution (1 / :code:`lambda_`).
         """
         return self.scale
 
     def fix_moments(
         self,
-        mean: float = 0.5,
-        var: float = 0.125,
-    ) -> ArcsineDistribution:
-        """
-        Fix the arcsine distribution to have specified mean and variance.
+        mean: float = 1,
+        var: float | None = None,
+        loc: float = 0,
+    ) -> ExponentialDistribution:
+        """ 
+        Fix the exponential distribution to have specified mean, variance, and location.
 
         Parameters
         ----------
-        mean : float, default: 0.5
+        mean : float, default is 1
             Desired mean of the distribution.
-        var : float, default: 0.125
-            Desired positive variance of the distribution.
-            
+        var : float or None, default is None
+            Desired variance of the distribution. If None, it will be inferred from mean and loc.
+        loc : float, default is 0
+            Location parameter, starting point of the support.
+
         Returns
         -------
-        new_dist : ArcsineDistribution
-            Arcsine distribution with specified mean and variance.
+        new_dist : ExponentialDistribution
+            Exponential distribution with the specified mean, variance, and location.
         """
         if not isinstance(mean, (int, float, np.integer, np.floating)):
             raise TypeError("Parameter 'mean' must be a numeric value.")
@@ -360,18 +362,31 @@ class ArcsineDistribution(Distribution):
         if not np.isfinite(mean):
             raise ValueError("Parameter 'mean' must be a finite value.")
 
-        if not isinstance(var, (int, float, np.integer, np.floating)):
-            raise TypeError("Parameter 'var' must be a numeric value.")
-        var = np.float64(var)
-        if not np.isfinite(var):
-            raise ValueError("Parameter 'var' must be a finite value.")
-        if var <= 0:
-            raise ValueError("Parameter 'var' must be a positive value.")
+        if not isinstance(var, (int, float, np.integer, np.floating)) and var is not None:
+            raise TypeError("Parameter 'var' must be a numeric value or None.")
+        if var is not None:
+            var = np.float64(var)
+            if not np.isfinite(var):
+                raise ValueError("Parameter 'var' must be a finite value or None.")
+            if var <= 0:
+                raise ValueError("Parameter 'var' must be a positive value or None.")
 
-        scale = 2 * np.sqrt(2 * var)
-        loc = mean - scale / 2
+        if not isinstance(loc, (int, float, np.integer, np.floating)):
+            raise TypeError("Parameter 'loc' must be a numeric value.")
+        loc = np.float64(loc)
+        if not np.isfinite(loc):
+            raise ValueError("Parameter 'loc' must be a finite value.")
+
+        if mean <= loc:
+            raise ValueError("Mean must be greater than loc.")
         
-        return ArcsineDistribution(scale=scale, loc=loc)
+        if var is None:
+            var = (mean - loc)**2
+        elif not np.isclose(var, (mean - loc)**2):
+            raise ValueError("Mean and variance are incompatible with the specified location.")
+
+        new_lambda = 1 / (mean - loc)
+        return ExponentialDistribution(new_lambda, loc)
 
     def get_bounds(
         self,
@@ -379,7 +394,7 @@ class ArcsineDistribution(Distribution):
         tail: Literal["lower", "upper", "both"] | None = None,
     ) -> tuple[np.float64, np.float64]:
         """
-        Return the bounds of the arcsine distribution.
+        Return the bounds of the exponential distribution.
 
         Parameters
         ----------
@@ -388,7 +403,7 @@ class ArcsineDistribution(Distribution):
             Must be in [0, 0.5).
         tail : Literal["lower", "upper", "both"] or None, default is None
             Tail(s) from which to exclude probability mass. If "both",
-            delta is excluded from each tail. If None, no tail is excluded.
+            delta is excluded from each tail.
 
         Returns
         -------
@@ -405,7 +420,7 @@ class ArcsineDistribution(Distribution):
             raise ValueError("Parameter 'tail' must be one of 'lower', 'upper', 'both', or None.")
 
         if tail is None:
-            tail = "both"
+            tail = "upper"
 
         if tail == "lower":
             return (self.ppf(delta), self.ppf(1))
@@ -413,83 +428,65 @@ class ArcsineDistribution(Distribution):
             return (self.ppf(0), self.ppf(1 - delta))
         else:
             return (self.ppf(delta), self.ppf(1 - delta))
-    
-    def fix_bounds(self, bounds: Sequence[float]) -> ArcsineDistribution:
+
+    def fix_bounds(self, bounds: Sequence[float] = [0, np.inf]) -> ExponentialDistribution:
         """
-        Fix the arcsine distribution to have specified bounds.
+        Fix the exponential distribution to have specified bounds.
 
         Parameters
         ----------
-        bounds : Sequence[float]
-            Lower and upper bounds for the distribution.
+        bounds : Sequence[float], default is [0, np.inf]
+            Desired lower and upper bounds of the distribution.
 
-        Returns
-        -------
-        new_dist : ArcsineDistribution
-            ArcsineDistribution with specified bounds.
+        Raises
+        ------
+        NotImplementedError
+            The exponential distribution has infinite support, so fixing bounds is not implemented.
         """
-        if not isinstance(bounds, Sequence) or len(bounds) != 2:
-            raise ValueError("Parameter 'bounds' must be a sequence of two numeric values.")
-        if not all(isinstance(b, (int, float, np.integer, np.floating)) for b in bounds):
-            raise TypeError("All elements of 'bounds' must be numeric values.")
-        bounds = np.asarray(bounds, dtype=np.float64)
-
-        if not np.all(np.isfinite(bounds)):
-            raise ValueError("All bounds must be finite.")
-        
-        if bounds[0] >= bounds[1]:
-            raise ValueError("Lower bound must be less than upper bound.")
-
-        return ArcsineDistribution(scale=bounds[1] - bounds[0], loc=bounds[0])
-
-    def gpc_dist(self) -> ArcsineDistribution:
+        raise NotImplementedError("fix_bounds method for distributions with infinite support is not implemented.")
+                   
+    def gpc_dist(self) -> ExponentialDistribution:
         """ 
-        Return the GPC germ distribution for the arcsine distribution.
-        
+        Return the GPC germ distribution for the exponential distribution.
+
         Returns
         -------
-        germ_dist : ArcsineDistribution
+        germ_dist : Distribution object
             GPC germ distribution.
-        """          
-        return ArcsineDistribution(scale=2, loc=-1)
-    
-    def gpc_polysys(self, orthonormal: bool = False) -> ChebyshevTPolynomials:
-        """ 
-        Return the GPC polynomial system for the arcsine distribution.
+        """
+        return ExponentialDistribution(lambda_=1, loc=0)
 
-        Parameters
-        ----------
-        orthonormal : bool, default is False
-            Whether to return an orthonormal polynomial system.
-        
+    def gpc_polysys(self, orthonormal: bool = True) -> LaguerrePolynomials:
+        """ 
+        Return the GPC polynomial system for the exponential distribution.
+
         Returns
         -------
-        polysys : ChebyshevTPolynomials
-            GPC polynomial system for the arcsine distribution.
+        polysys : LaguerrePolynomials
+            GPC polynomial system for the exponential distribution.
 
         Raises
         ------
         ValueError
             If no polynomial system exists for the current distribution.
-        """    
+        """
         if not isinstance(orthonormal, (bool, np.bool_)):
             raise TypeError("Parameter 'orthonormal' must be a boolean value.")
         
-        if self.scale == 2 and self.loc == -1:
-            from ..polysys import ChebyshevTPolynomials
+        if self.lambda_ == 1 and self.loc == 0:
+            from ..polysys import LaguerrePolynomials
 
-            return ChebyshevTPolynomials(orthonormal=orthonormal)
+            return LaguerrePolynomials(orthonormal=orthonormal)
         else:
-            raise ValueError(f"No polynomial system for this distribution ({self})") 
+            raise ValueError(f"No polynomial system for this distribution ({self})")
 
-    def copy(self) -> ArcsineDistribution:
+    def copy(self) -> ExponentialDistribution:
         """ 
-        Create a deep copy of the ArcsineDistribution.
+        Create a deep copy of the ExponentialDistribution.
 
         Returns
         -------
-        copy_dist : ArcsineDistribution
-            A new ArcsineDistribution instance with the same attributes as the current ArcsineDistribution.
+        copy_dist : ExponentialDistribution
+            A new ExponentialDistribution instance with the same attributes as the current ExponentialDistribution.
         """
-        return ArcsineDistribution(scale=self.scale, loc=self.loc)
-    
+        return ExponentialDistribution(lambda_=self.lambda_, loc=self.loc)

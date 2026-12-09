@@ -5,7 +5,7 @@ from numpy.typing import NDArray
 from scipy.special import chebyt
 
 from ..distributions import ArcsineDistribution
-from .PolynomialSystem import PolynomialSystem, _probability_sqnorm
+from .polynomial_system import PolynomialSystem, _probability_sqnorm
 
 
 class ChebyshevTPolynomials(PolynomialSystem):

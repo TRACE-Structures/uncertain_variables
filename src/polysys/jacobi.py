@@ -8,7 +8,7 @@ from scipy.special import beta as beta_function
 from scipy.special import jacobi
 
 from ..distributions import BetaDistribution
-from .PolynomialSystem import PolynomialSystem, _probability_sqnorm
+from .polynomial_system import PolynomialSystem, _probability_sqnorm
 
 
 class JacobiPolynomials(PolynomialSystem):

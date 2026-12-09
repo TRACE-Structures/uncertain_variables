@@ -1,3 +1,5 @@
+"""Tests for Chebyshev polynomials of the second kind."""
+
 import numpy as np
 from uncertain_variables.distributions import SemiCircleDistribution
 from uncertain_variables.polysys import ChebyshevUPolynomials

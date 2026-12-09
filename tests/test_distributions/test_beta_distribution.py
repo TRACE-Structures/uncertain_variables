@@ -1,11 +1,11 @@
-"""Tests for BetaDistribution."""
+"""Tests for the beta distribution."""
 
 import numpy as np
 import pytest
 from uncertain_variables.distributions import BetaDistribution
 from uncertain_variables.polysys import JacobiPolynomials
 
-from .TestDistribution import TestDistribution as DistributionTestClass
+from .distribution_test_base import TestDistribution as DistributionTestClass
 
 
 class TestBetaDistribution(DistributionTestClass):

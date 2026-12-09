@@ -6,7 +6,7 @@ from scipy.stats import norm
 
 class TestDistribution:
     """
-    Shared API checks for any Distribution implementation.
+    Shared API checks for any distribution implementation.
 
     Required fixtures in the subclass
     ---------------------------------

@@ -4,7 +4,7 @@ import numpy as np
 import pytest
 from uncertain_variables.distributions import NormalDistribution
 from uncertain_variables.polysys import HermitePolynomials
-from uncertain_variables.polysys.PolynomialSystem import PolynomialSystem
+from uncertain_variables.polysys.polynomial_system import PolynomialSystem
 
 
 def test_polynomial_system_is_abstract():

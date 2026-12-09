@@ -5,7 +5,7 @@ from numpy.typing import NDArray
 from scipy.special import laguerre
 
 from ..distributions import ExponentialDistribution
-from .PolynomialSystem import PolynomialSystem, _probability_sqnorm
+from .polynomial_system import PolynomialSystem, _probability_sqnorm
 
 
 class LaguerrePolynomials(PolynomialSystem):

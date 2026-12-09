@@ -1,10 +1,10 @@
-"""Tests for LogNormalDistribution."""
+"""Tests for the log-normal distribution."""
 
 import numpy as np
 import pytest
 from uncertain_variables.distributions import LogNormalDistribution
 
-from .TestDistribution import TestDistribution as DistributionTestClass
+from .distribution_test_base import TestDistribution as DistributionTestClass
 
 
 class TestLogNormalDistribution(DistributionTestClass):

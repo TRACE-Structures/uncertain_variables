@@ -4,8 +4,8 @@ import numpy as np
 from numpy.typing import NDArray
 from scipy.special import chebyu
 
-from ..distributions.SemiCircleDistribution import SemiCircleDistribution
-from .PolynomialSystem import PolynomialSystem, _probability_sqnorm
+from ..distributions.semicircle import SemiCircleDistribution
+from .polynomial_system import PolynomialSystem, _probability_sqnorm
 
 
 class ChebyshevUPolynomials(PolynomialSystem):

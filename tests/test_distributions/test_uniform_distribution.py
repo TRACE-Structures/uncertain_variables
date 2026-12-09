@@ -1,11 +1,11 @@
-"""Tests for UniformDistribution."""
+"""Tests for the uniform distribution."""
 
 import numpy as np
 import pytest
 from uncertain_variables.distributions import NormalDistribution, UniformDistribution
 from uncertain_variables.polysys import LegendrePolynomials
 
-from .TestDistribution import TestDistribution as DistributionTestClass
+from .distribution_test_base import TestDistribution as DistributionTestClass
 
 
 class TestUniformDistribution(DistributionTestClass):
